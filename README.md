@@ -1,11 +1,17 @@
 # VietNav Quick App
 
-Navigation quickapp for Xiaomi Smart Band 10 (212x520, Vela engine). Shows turn arrows, distance, ETA, a speed gauge scaled to the speed limit, a limit badge and speed-camera alerts.
+A Navigation quickapp for Xiaomi Smart Band 10. Support Google Maps and Waze (or [Waze mod](https://wazemod.io.vn/).).
 
 Companion Android app (required, relays Waze Mod data): https://github.com/phucdt1234/Vietnav-companion-app
 
-Architecture, engine quirks and emulator testing workflow: see [CLAUDE.md](CLAUDE.md).
+## How to install
 
-## Install
+Use either "Notify for Xiaomi" or "AstroBox" to install quickapp, then install the Companion app 
 
-Sideload `dist/com.yvii.vietnav.debug.<version>.rpk` (debug-signed) via the Vela devtools/aiot toolkit onto the band, install the companion APK on the phone, then enable the Waze Mod source in the companion app.
+## How to use
+
+Please sync the smart band with "Mi Fitness" first, then companion app, both need to be run in background.
+- For Google Maps:
+  - Grant notification access for companion app (Test band -> Open notification access), then choose the source (Auto or Google Maps)
+- For Waze:
+  - Waze must be opened before changing the source to Waze, then accept when prompted.
