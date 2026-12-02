@@ -1,8 +1,8 @@
 # VietNav Quick App
 
-A Navigation quickapp for Xiaomi Smart Band 10. Support Google Maps and Waze (or [Waze mod](https://wazemod.io.vn/).).
+A Navigation quickapp for Xiaomi Smart Band 10. Support Google Maps and Waze (or [Waze mod](https://wazemod.io.vn/)).
 
-Companion Android app (required, relays Waze Mod data): https://github.com/phucdt1234/Vietnav-companion-app
+Companion Android app (required, relays Waze Mod data): https://github.com/phucdt1234/Vietnav-companion-app)
 
 ## How to install
 
