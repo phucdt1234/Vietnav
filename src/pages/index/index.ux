@@ -1,36 +1,68 @@
 <template>
-  <div class="nav-page {{ highContrast ? 'minimal' : '' }}" @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd">
-    <div class="status-row">
-      <text class="status-text">{{ statusText }}</text>
-      <text class="clock-text">{{ currentTime }}</text>
-    </div>
+  <div class="nav-page" @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd">
+    <text class="clock">{{ currentTime }}</text>
 
-    <div class="turn-box {{ highContrast ? 'turn-box-large' : '' }}">
-      <stack class="icon-stack {{ highContrast ? 'icon-stack-large' : '' }}">
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'LEFT' }}" src="/common/arrows/turn_left.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'RIGHT' }}" src="/common/arrows/turn_right.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'SLIGHT_LEFT' }}" src="/common/arrows/turn_slight_left.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'SLIGHT_RIGHT' }}" src="/common/arrows/turn_slight_right.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'SHARP_LEFT' }}" src="/common/arrows/turn_sharp_left.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'SHARP_RIGHT' }}" src="/common/arrows/turn_sharp_right.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'STRAIGHT' || direction === 'UNKNOWN' }}" src="/common/arrows/straight.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'UTURN' || direction === 'UTURN_LEFT' }}" src="/common/arrows/u_turn_left.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'UTURN_RIGHT' }}" src="/common/arrows/u_turn_right.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'MERGE' }}" src="/common/arrows/merge.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'RAMP_LEFT' }}" src="/common/arrows/turn_slight_left.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'RAMP_RIGHT' }}" src="/common/arrows/turn_slight_right.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'FORK_LEFT' }}" src="/common/arrows/fork_left.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'FORK_RIGHT' }}" src="/common/arrows/fork_right.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'ROUNDABOUT_LEFT' || direction === 'ROUNDABOUT_RIGHT' || direction === 'ROUNDABOUT' || direction === 'ROUNDABOUT_EXIT_1' || direction === 'ROUNDABOUT_EXIT_2' || direction === 'ROUNDABOUT_EXIT_3' }}" src="/common/arrows/roundabout_v2.png" />
-        <img class="turn-img {{ highContrast ? 'turn-img-large' : '' }}" show="{{ direction === 'ARRIVE' }}" src="/common/arrows/straight.png" />
+    <div class="turn-box">
+      <stack class="icon-stack">
+        <img class="turn-img" src="{{ arrowSrc }}" />
       </stack>
     </div>
 
-    <text class="distance {{ highContrast ? 'distance-large' : '' }}">{{ displayDistance }}</text>
-    <text class="street {{ displayDistance ? '' : 'street-no-distance' }}" show="{{ !highContrast }}">{{ street }}</text>
-    <text class="hint {{ displayDistance ? '' : 'hint-no-distance' }}" show="{{ !highContrast }}">{{ sourceText }}</text>
-    <text class="eta {{ displayDistance ? '' : 'eta-no-distance' }}" show="{{ !highContrast }}">{{ etaText }}</text>
+    <text class="distance" show="{{ !highContrast }}">{{ displayDistance }}</text>
+    <text class="distance-large" show="{{ highContrast }}">{{ displayDistance }}</text>
+    <text class="street" show="{{ fStreet === 'y' }}">{{ street }}</text>
+    <text class="hint" show="{{ fHint === 'y' }}">{{ sourceText }}</text>
+    <text class="cam-hint" show="{{ fCamHint === 'y' && camUrgency === 0 }}">{{ camHintText }}</text>
+    <text class="cam-hint-warn" show="{{ fCamHint === 'y' && camUrgency === 1 }}">{{ camHintText }}</text>
+    <text class="cam-hint-urgent" show="{{ fCamHint === 'y' && camUrgency === 2 }}">{{ camHintText }}</text>
+    <text class="eta" show="{{ fEta === 'y' }}">{{ etaText }}</text>
 
+    <div class="gauge" show="{{ fGaugeCenter === 'y' }}">
+      <img class="seg-tile" src="{{ gaugeSrc }}" />
+      <text class="gauge-num" show="{{ !over }}">{{ speedNum }}</text>
+      <text class="gauge-num-over" show="{{ over }}">{{ speedNum }}</text>
+      <text class="gauge-unit">km/h</text>
+    </div>
+
+    <div class="gauge-side" show="{{ fGaugeSide === 'y' }}">
+      <img class="seg-tile-side" src="{{ gaugeSrc }}" />
+      <text class="gauge-num-side" show="{{ !over }}">{{ speedNum }}</text>
+      <text class="gauge-num-side-over" show="{{ over }}">{{ speedNum }}</text>
+      <text class="gauge-unit-side">km/h</text>
+    </div>
+
+    <div class="gauge-top" show="{{ fGaugeTop === 'y' }}">
+      <img class="seg-tile-top" src="{{ gaugeSrc }}" />
+      <text class="gauge-num-top" show="{{ !over }}">{{ speedNum }}</text>
+      <text class="gauge-num-top-over" show="{{ over }}">{{ speedNum }}</text>
+    </div>
+
+    <div class="cam-top" show="{{ fCamTop === 'y' }}">
+      <img class="cam-pin-top" src="{{ camSrc }}" />
+      <text class="cam-meters-top" show="{{ camUrgency === 0 }}">{{ camMeters }}</text>
+      <text class="cam-meters-top-warn" show="{{ camUrgency === 1 }}">{{ camMeters }}</text>
+      <text class="cam-meters-top-urgent" show="{{ camUrgency === 2 }}">{{ camMeters }}</text>
+    </div>
+
+    <div class="cam-side" show="{{ fCamSide === 'y' }}">
+      <img class="cam-pin" src="{{ camSrc }}" />
+      <text class="cam-meters-side" show="{{ camUrgency === 0 }}">{{ camMeters }}</text>
+      <text class="cam-meters-side-warn" show="{{ camUrgency === 1 }}">{{ camMeters }}</text>
+      <text class="cam-meters-side-urgent" show="{{ camUrgency === 2 }}">{{ camMeters }}</text>
+    </div>
+
+    <div class="badge-gauge" show="{{ bgauge === 'y' }}">
+      <text class="limit-num">{{ badgeNum }}</text>
+    </div>
+    <div class="badge-gauge-side" show="{{ bgaugeside === 'y' }}">
+      <text class="limit-num">{{ badgeNum }}</text>
+    </div>
+    <div class="badge-gauge-top" show="{{ bgaugetop === 'y' }}">
+      <text class="limit-num">{{ badgeNum }}</text>
+    </div>
+    <div class="badge-corner" show="{{ bcorner === 'y' }}">
+      <text class="limit-num">{{ badgeNum }}</text>
+    </div>
   </div>
 </template>
 
@@ -40,29 +72,100 @@ import interconnect from "@system.interconnect"
 import vibrator from "@system.vibrator"
 import app from "@system.app"
 import {
-  parseNavigationPayload
+  parseNavigationPayload,
+  normalizeLimit,
+  normalizeCam,
+  iconForDirection,
+  pinForAlert
 } from "../../common/utils"
 import {
   loadSettings,
   saveSettings,
-  applyKeepScreenOn
+  normalizeSettings,
+  applyKeepScreenOn,
+  t
 } from "../../common/settings"
 
 let connect = null
-let autoExitTimer = null
 let clockTimer = null
+let pulseTimers = []
+let lastPushedCfg = ""
+let skipNextShowLoad = false
+let lastActivityAt = Date.now()
+let cfgSyncedThisSession = false
+
+const GAUGE_MAX_FALLBACK = 140
+const OVER_MARGIN = 5
+const GAUGE_STEPS = 12
+const CAM_LABEL_KEYS = {
+  speed: "camSpeed",
+  red: "camRed",
+  dist: "camDist",
+  police: "camPolice",
+  work: "camWork",
+  hole: "camHole",
+  crash: "camCrash",
+  close: "camClose",
+  jam: "camJam",
+  stop: "camStop",
+  lane: "camLane",
+  obj: "camObj",
+  flood: "camFlood",
+  slip: "camSlip",
+  rain: "camRain",
+  rail: "camRail",
+  toll: "camToll",
+  bump: "camBump",
+  school: "camSchool",
+  curve: "camCurve",
+  anim: "camAnim",
+  haz: "camHaz"
+}
+const CAM_RETENTION_MS = 4000
 
 export default {
   private: {
     connected: false,
-    statusText: "WAIT PHONE",
     direction: "UNKNOWN",
+    arrowSrc: "/common/arrows/straight.png",
     distance: "--",
     displayDistance: "--",
     street: "Open companion app",
     sourceText: "Interconnect",
     etaText: "ETA --:--",
     currentTime: "--:--",
+    speedNum: "--",
+    over: false,
+    limitKmh: -1,
+    badgeNum: "--",
+    gaugeSrc: "/common/seg/s/g0.png",
+    speedo: true,
+    speedoStyle: "smooth",
+    showLimit: true,
+    camLayout: "side",
+    camAlert: true,
+    lang: "en",
+    camSrc: "/common/pins/speed.png",
+    camMeters: "",
+    camMetersValue: -1,
+    camLabel: "",
+    camType: "",
+    camOn: false,
+    camUrgency: 0,
+    camHintText: "",
+    bgauge: "n",
+    bgaugeside: "n",
+    bgaugetop: "n",
+    bcorner: "n",
+    fStreet: "y",
+    fHint: "y",
+    fCamHint: "n",
+    fCamTop: "n",
+    fCamSide: "n",
+    fGaugeCenter: "y",
+    fGaugeSide: "n",
+    fGaugeTop: "n",
+    fEta: "y",
     highContrast: false,
     keepScreenOn: false,
     screenMode: "system",
@@ -70,6 +173,11 @@ export default {
     vibrationIntensity: "medium",
     vibrationPattern: "smart",
     refreshMode: "realtime",
+    navSource: "auto",
+    speedSource: "waze",
+    speedMode: "distance",
+    gpsProfile: "balanced",
+    speedProvider: "fused",
     autoExitMinutes: 10,
     touchStartX: 0,
     touchStartY: 0,
@@ -78,23 +186,56 @@ export default {
     isTouching: false,
     lastTapAt: 0,
     lastMessageAt: 0,
-    lastHapticKey: ""
+    lastHapticKey: "",
+    lastStep: -1,
+    lastOver: false,
+    lastStyle: "",
+    lastExactAt: 0,
+    lastCamAt: 0,
+    lastVibratedAt: 0,
+    lastSpeedMeters: -1,
+    lastSpeedAt: 0,
+    lastSpeedRouteKey: "",
+    smoothedSpeed: -1,
+    speedSamples: []
+  },
+
+  setField(key, value) {
+    if (this[key] !== value) {
+      this[key] = value
+    }
   },
 
   onInit() {
+    skipNextShowLoad = true
+    lastActivityAt = Date.now()
+    cfgSyncedThisSession = false
     this.loadUserSettings()
     this.startClock()
     this.bindInterconnect()
   },
 
   onShow() {
+    if (skipNextShowLoad) {
+      skipNextShowLoad = false
+      return
+    }
     this.loadUserSettings()
+    this.maybePushCfg()
   },
 
   onDestroy() {
-    this.cancelAutoExitTimer()
+    this.cancelPulseTimers()
     this.stopClock()
     applyKeepScreenOn(false)
+    if (connect) {
+      try {
+        connect.close()
+      } catch (e) {
+        console.log("interconnect close " + e.message)
+      }
+      connect = null
+    }
   },
 
   routeDetail() {
@@ -104,7 +245,7 @@ export default {
   },
 
   exitApp() {
-    this.cancelAutoExitTimer()
+    this.cancelPulseTimers()
     this.stopClock()
     applyKeepScreenOn(false)
     if (app && app.terminate) {
@@ -115,10 +256,12 @@ export default {
   },
 
   startClock() {
+    this.stopClock()
     this.updateClock()
     clockTimer = setInterval(() => {
       this.updateClock()
-    }, 30000)
+      this.checkAutoExit()
+    }, 15000)
   },
 
   stopClock() {
@@ -132,76 +275,154 @@ export default {
     const now = new Date()
     const h = now.getHours() < 10 ? "0" + now.getHours() : "" + now.getHours()
     const m = now.getMinutes() < 10 ? "0" + now.getMinutes() : "" + now.getMinutes()
-    this.currentTime = h + ":" + m
+    this.setField("currentTime", h + ":" + m)
+  },
+
+  checkAutoExit() {
+    if (!this.autoExitMinutes) return
+    if (Date.now() - lastActivityAt >= this.autoExitMinutes * 60 * 1000) {
+      this.exitApp()
+    }
+  },
+
+  applySettings(settings) {
+    this.setField("highContrast", settings.highContrast)
+    this.setField("keepScreenOn", settings.keepScreenOn)
+    this.setField("screenMode", settings.screenMode)
+    this.setField("brightnessPercent", settings.brightnessPercent)
+    this.setField("vibrationIntensity", settings.vibrationIntensity)
+    this.setField("vibrationPattern", settings.vibrationPattern)
+    this.setField("refreshMode", settings.refreshMode)
+    this.setField("navSource", settings.navSource)
+    this.setField("speedSource", settings.speedSource)
+    this.setField("speedMode", settings.speedMode)
+    this.setField("gpsProfile", settings.gpsProfile)
+    this.setField("speedProvider", settings.speedProvider)
+    this.setField("autoExitMinutes", settings.autoExitMinutes)
+    this.setField("speedo", settings.speedo)
+    this.setField("speedoStyle", settings.speedoStyle)
+    this.setField("showLimit", settings.showLimit)
+    this.setField("camLayout", settings.camLayout)
+    this.setField("camAlert", settings.camAlert)
+    this.setField("lang", settings.lang)
+    this.setField("displayDistance", this.refreshMode === "changes" || this.distance === "--" ? "" : this.distance)
+    applyKeepScreenOn(this.screenMode, this.brightnessPercent)
+    lastActivityAt = Date.now()
   },
 
   loadUserSettings() {
     loadSettings((settings) => {
-      this.highContrast = settings.highContrast
-      this.keepScreenOn = settings.keepScreenOn
-      this.screenMode = settings.screenMode
-      this.brightnessPercent = settings.brightnessPercent
-      this.vibrationIntensity = settings.vibrationIntensity
-      this.vibrationPattern = settings.vibrationPattern
-      this.refreshMode = settings.refreshMode
-      this.autoExitMinutes = settings.autoExitMinutes
-      this.displayDistance = this.refreshMode === "changes" ? "" : this.distance
-      applyKeepScreenOn(this.screenMode, this.brightnessPercent)
-      this.resetAutoExitTimer()
+      this.applySettings(settings)
+      this.refreshDerived()
+      this.renderGauge()
     })
   },
 
+  currentSettings() {
+    return normalizeSettings({
+      highContrast: this.highContrast,
+      keepScreenOn: this.keepScreenOn,
+      screenMode: this.screenMode,
+      brightnessPercent: this.brightnessPercent,
+      vibrationIntensity: this.vibrationIntensity,
+      vibrationPattern: this.vibrationPattern,
+      refreshMode: this.refreshMode,
+      navSource: this.navSource,
+      speedSource: this.speedSource,
+      speedMode: this.speedMode,
+      gpsProfile: this.gpsProfile,
+      speedProvider: this.speedProvider,
+      autoExitMinutes: this.autoExitMinutes,
+      speedo: this.speedo,
+      speedoStyle: this.speedoStyle,
+      showLimit: this.showLimit,
+      camLayout: this.camLayout,
+      camAlert: this.camAlert,
+      lang: this.lang
+    })
+  },
+
+  persistSettings() {
+    const next = this.currentSettings()
+    saveSettings(next)
+    return next
+  },
+
+  refreshDerived() {
+    const camVisible = this.camOn && this.camAlert
+    const showCamHint = camVisible && this.camLayout === "hint"
+    const showCamSide = camVisible && this.camLayout === "side"
+    const showCamTop = camVisible && this.camLayout === "top"
+
+    this.setField("fStreet", !this.highContrast ? "y" : "n")
+    this.setField("fEta", !this.highContrast && this.etaText !== "" ? "y" : "n")
+    this.setField("fHint", !this.highContrast && !showCamHint ? "y" : "n")
+    this.setField("fCamHint", !this.highContrast && showCamHint ? "y" : "n")
+    this.setField("fCamSide", !this.highContrast && showCamSide ? "y" : "n")
+    this.setField("fCamTop", !this.highContrast && showCamTop ? "y" : "n")
+
+    if (camVisible && this.camType) {
+      this.setField("camLabel", t(this.lang, CAM_LABEL_KEYS[this.camType] || "camHaz"))
+    }
+    this.setField("camHintText", camVisible ? this.camLabel + " · " + this.camMeters : "")
+    if (this.camMetersValue >= 0 && this.camMetersValue <= 150) {
+      this.setField("camUrgency", 2)
+    } else if (this.camMetersValue > 150 && this.camMetersValue <= 300) {
+      this.setField("camUrgency", 1)
+    } else {
+      this.setField("camUrgency", 0)
+    }
+
+    const showGauge = this.speedo && !this.highContrast
+    this.setField("fGaugeCenter", showGauge && !showCamSide && !showCamTop ? "y" : "n")
+    this.setField("fGaugeSide", showGauge && showCamSide ? "y" : "n")
+    this.setField("fGaugeTop", showGauge && showCamTop ? "y" : "n")
+
+    const showBadge = this.showLimit && this.limitKmh > 0 && !this.highContrast
+    this.setField("badgeNum", this.limitKmh > 0 ? "" + Math.round(this.limitKmh) : "--")
+    this.setField("bgauge", showBadge && this.speedo && !showCamSide && !showCamTop ? "y" : "n")
+    this.setField("bgaugeside", showBadge && this.speedo && showCamSide ? "y" : "n")
+    this.setField("bgaugetop", showBadge && this.speedo && showCamTop ? "y" : "n")
+    this.setField("bcorner", showBadge && !this.speedo ? "y" : "n")
+  },
+
   bindInterconnect() {
-    /*
-     * Vela OS interconnect slave endpoint.
-     * interconnect.instance() binds this quick app to the Android companion
-     * channel exposed by Xiaomi Wearable SDK MessageApi. onmessage receives
-     * bytes/string/object sent from Android; send() replies handshake packets.
-     */
     connect = interconnect.instance()
 
     connect.onopen = () => {
-      this.connected = true
-      this.statusText = "PHONE OK"
-      this.sourceText = "Interconnect"
+      cfgSyncedThisSession = false
+      this.setField("connected", true)
       this.sendHandshake(0)
     }
 
     connect.onclose = () => {
-      this.connected = false
-      this.statusText = this.lastMessageAt > 0 ? "WAIT APP" : "WAIT PHONE"
-      console.log("interconnect close")
+      cfgSyncedThisSession = false
+      this.setField("connected", false)
     }
 
-    connect.onerror = (data) => {
-      this.connected = false
-      this.statusText = "LINK ERROR"
-      console.log("interconnect error " + JSON.stringify(data))
+    connect.onerror = () => {
+      this.setField("connected", false)
     }
 
     connect.onmessage = (data) => {
       const raw = data && data.data !== undefined ? data.data : data
-      this.lastMessageAt = Date.now()
-      this.resetAutoExitTimer()
-      console.log("interconnect message " + JSON.stringify(raw))
+      lastActivityAt = Date.now()
       if (this.handleHandshake(raw)) return
-      this.applyNavigation(raw)
+      if (this.handleSpeedPacket(raw)) return
+      if (this.handleCfg(raw)) return
+      try {
+        this.applyNavigation(raw)
+      } catch (e) {
+        console.log("navigation frame fail " + e.message)
+      }
     }
 
     connect.getReadyState({
       success: (data) => {
-        if (data.status === 1) {
-          this.connected = true
-          this.statusText = "PHONE OK"
-        } else {
-          this.connected = false
-          this.statusText = "WAIT APP"
-        }
+        this.setField("connected", data.status === 1)
       },
-      fail: (data, code) => {
-        this.connected = false
-        this.statusText = "WAIT PHONE"
-        console.log("getReadyState fail " + code)
+      fail: () => {
+        this.setField("connected", false)
       }
     })
   },
@@ -209,15 +430,11 @@ export default {
   sendHandshake(count) {
     if (!connect) return
     try {
-      // connect.send forwards a small JSON object to Android MessageApi listener.
       connect.send({
         data: {
           tag: "__hs__",
           count: count,
           version: 3
-        },
-        fail: (data, code) => {
-          console.log("handshake send fail " + code)
         }
       })
     } catch (e) {
@@ -241,14 +458,106 @@ export default {
 
     if (!obj || obj.tag !== "__hs__") return false
 
-    this.connected = true
-    this.statusText = "PHONE OK"
-    this.sourceText = "Handshake"
+    this.setField("connected", true)
     const count = Number(obj.count || 0)
-    if (count < 3) {
-      this.sendHandshake(count + 1)
+    if (count === 0) {
+      this.sendHandshake(1)
+      if (!cfgSyncedThisSession) {
+        cfgSyncedThisSession = true
+        this.pushCfg(true)
+      }
     }
     return true
+  },
+
+  handleSpeedPacket(raw) {
+    let obj = null
+    if (typeof raw === "object") {
+      obj = raw
+    } else {
+      const text = String(raw || "")
+      if (text.indexOf("__speed__") < 0) return false
+      try {
+        obj = JSON.parse(text)
+      } catch (e) {
+        return false
+      }
+    }
+
+    if (!obj || obj.tag !== "__speed__") return false
+
+    this.setField("connected", true)
+    let needRefresh = false
+    if (obj.limit !== undefined) {
+      const nextLimit = normalizeLimit(obj.limit)
+      if (nextLimit !== this.limitKmh) {
+        this.setField("limitKmh", nextLimit)
+        needRefresh = true
+      }
+    }
+    if (obj.cam !== undefined) {
+      const nextCam = normalizeCam(obj.cam)
+      this.applyCam(nextCam, !nextCam)
+      needRefresh = false
+    }
+    const exact = this.normalizeSpeed(obj.speed)
+    if (exact >= 0) {
+      this.lastExactAt = Date.now()
+      this.setSpeedEstimate(exact)
+    }
+    if (needRefresh) {
+      this.refreshDerived()
+    }
+    this.renderGauge()
+    return true
+  },
+
+  handleCfg(raw) {
+    let obj = null
+    if (typeof raw === "object") {
+      obj = raw
+    } else {
+      const text = String(raw || "")
+      if (text.indexOf("__cfg__") < 0) return false
+      try {
+        obj = JSON.parse(text)
+      } catch (e) {
+        return false
+      }
+    }
+
+    if (!obj || obj.tag !== "__cfg__" || !obj.cfg) return false
+
+    const merged = normalizeSettings(Object.assign(this.currentSettings(), obj.cfg))
+    saveSettings(merged)
+    this.applySettings(merged)
+    this.refreshDerived()
+    this.renderGauge()
+    return true
+  },
+
+  pushCfg(isInit) {
+    if (!connect) return
+    const cfg = this.currentSettings()
+    try {
+      connect.send({
+        data: {
+          tag: "__cfg__",
+          init: isInit === true,
+          cfg: cfg
+        }
+      })
+      lastPushedCfg = JSON.stringify(cfg)
+    } catch (e) {
+      console.log("cfg send exception " + e.message)
+    }
+  },
+
+  maybePushCfg() {
+    const snapshot = JSON.stringify(this.currentSettings())
+    if (snapshot !== lastPushedCfg) {
+      this.pushCfg(false)
+    }
   },
 
   onTouchStart(e) {
@@ -296,57 +605,243 @@ export default {
 
   disableMinimalMode() {
     this.highContrast = false
-    saveSettings({
-      highContrast: false,
-      keepScreenOn: this.keepScreenOn,
-      screenMode: this.screenMode,
-      brightnessPercent: this.brightnessPercent,
-      vibrationIntensity: this.vibrationIntensity,
-      vibrationPattern: this.vibrationPattern,
-      refreshMode: this.refreshMode,
-      autoExitMinutes: this.autoExitMinutes
-    })
+    this.persistSettings()
+    this.pushCfg(false)
+    this.refreshDerived()
+    this.renderGauge()
     this.runPulse("short", 1, 0)
   },
 
   applyNavigation(raw) {
     const nav = parseNavigationPayload(raw)
     if (!nav) {
-      this.connected = true
-      this.statusText = "RX RAW"
-      this.street = String(raw).substring(0, 28)
+      const text = String(raw === undefined || raw === null ? "" : raw).trim()
+      if (!text || text.charAt(0) === "{") return
+      this.setField("connected", true)
+      this.setField("street", text.substring(0, 28))
       return
     }
 
-    this.connected = true
-    this.statusText = "PHONE OK"
-    this.direction = nav.direction
-    this.distance = nav.distance || "--"
-    this.displayDistance = this.refreshMode === "changes" || this.distance === "--" ? "" : this.distance
-    this.street = nav.street || "Continue"
-    this.sourceText = nav.source || "Navigating"
-    this.etaText = "ETA " + (nav.eta || "--:--")
-
+    this.setField("connected", true)
+    this.setField("direction", nav.direction)
+    this.setField("arrowSrc", iconForDirection(nav.direction))
+    this.setField("distance", nav.distance || "--")
+    this.setField("displayDistance", this.refreshMode === "changes" || this.distance === "--" ? "" : this.distance)
+    this.setField("street", nav.street || "")
+    const isFreeRoam = nav.distance === "--" && (!nav.eta || nav.eta === "--:--")
+    if (isFreeRoam) {
+      this.setField("etaText", "")
+      this.setField("sourceText", nav.source ? nav.source + " · " + t(this.lang, "freeDrive") : t(this.lang, "freeDrive"))
+    } else {
+      this.setField("etaText", "ETA " + (nav.eta || "--:--"))
+      this.setField("sourceText", nav.source || t(this.lang, "navigating"))
+    }
+    this.setField("limitKmh", nav.limit)
+    const forceClear = nav.direction === "ARRIVE"
+    this.applyCam(nav.cam, forceClear)
+    this.updateSpeedEstimate(nav)
     this.maybeVibrate(nav)
   },
 
+  applyCam(cam, forceClear) {
+    const now = Date.now()
+    const retained = !cam && !forceClear && this.camOn && now - this.lastCamAt < CAM_RETENTION_MS
+    if (cam && this.camAlert) {
+      this.setField("camOn", true)
+      this.lastCamAt = now
+      this.setField("camMetersValue", cam.meters)
+      this.setField("camMeters", cam.meters + "m")
+      this.setField("camType", cam.type)
+      this.setField("camSrc", pinForAlert(cam.type))
+      this.setField("camLabel", t(this.lang, CAM_LABEL_KEYS[cam.type] || "camHaz"))
+    } else if (!retained) {
+      this.setField("camOn", false)
+      this.setField("camMetersValue", -1)
+      this.setField("camMeters", "")
+      this.setField("camLabel", "")
+      this.setField("camType", "")
+      this.lastCamAt = 0
+    } else {
+      this.setField("camMeters", this.camMetersValue + "m")
+      this.setField("camSrc", pinForAlert(this.camType))
+    }
+    this.refreshDerived()
+  },
+
+  renderGauge() {
+    if (!this.speedo) {
+      this.refreshDerived()
+      return
+    }
+    const speed = this.normalizeSpeed(this.speedNum)
+    const maxK = this.limitKmh > 0 ? this.limitKmh : GAUGE_MAX_FALLBACK
+    const over = this.limitKmh > 0 && speed >= 0 && speed > this.limitKmh + OVER_MARGIN
+    let step = 0
+    if (speed > 0) {
+      const frac = Math.min(1, speed / maxK)
+      step = Math.max(1, Math.round(frac * GAUGE_STEPS))
+    }
+    const style = this.speedoStyle === "tick" ? "k" : "s"
+    if (step === this.lastStep && over === this.lastOver && style === this.lastStyle) {
+      return
+    }
+    this.lastStep = step
+    this.lastOver = over
+    this.lastStyle = style
+    const prefix = over && step > 0 ? "o" : "g"
+    this.gaugeSrc = "/common/seg/" + style + "/" + prefix + step + ".png"
+    this.over = over
+  },
+
+  updateSpeedEstimate(nav) {
+    const exact = this.normalizeSpeed(nav.speed)
+    if (exact >= 0) {
+      this.lastExactAt = Date.now()
+      this.setSpeedEstimate(exact)
+      this.renderGauge()
+      return
+    }
+    if (Date.now() - this.lastExactAt < 45000) {
+      this.renderGauge()
+      return
+    }
+    if (this.speedMode === "gps") {
+      this.setSpeedEstimate(-1)
+      this.renderGauge()
+      return
+    }
+
+    const meters = this.distanceMeters(nav.distance)
+    const resolution = this.distanceResolution(nav.distance)
+    const now = Date.now()
+    const routeKey = String(nav.direction || "") + "|" + String(nav.street || "")
+    if (meters < 0 || routeKey !== this.lastSpeedRouteKey) {
+      this.resetSpeedEstimate(meters, now, routeKey)
+      return
+    }
+
+    if (this.lastSpeedMeters >= 0 && this.lastSpeedAt > 0) {
+      const deltaMeters = this.lastSpeedMeters - meters
+      const deltaSeconds = (now - this.lastSpeedAt) / 1000
+      if (meters >= this.lastSpeedMeters) {
+        this.resetSpeedEstimate(meters, now, routeKey)
+        return
+      }
+      const minSeconds = resolution >= 100 ? 10 : 4
+      const minDeltaMeters = resolution >= 100 ? resolution : 2
+      if (deltaMeters > 0 && (deltaSeconds < minSeconds || deltaMeters < minDeltaMeters)) {
+        return
+      }
+      if (deltaMeters > 0 && deltaSeconds <= 180) {
+        let speed = deltaMeters / deltaSeconds * 3.6
+        speed = this.stabilizeRawSpeed(speed, resolution)
+        if (speed >= 0 && speed <= 180) {
+          this.setSpeedEstimate(this.smoothSpeed(this.medianSpeed(speed), resolution))
+          this.lastSpeedMeters = meters
+          this.lastSpeedAt = now
+          this.lastSpeedRouteKey = routeKey
+          this.renderGauge()
+          return
+        }
+      }
+    }
+
+    if (this.lastSpeedAt > 0 && now - this.lastSpeedAt > 180000) {
+      this.resetSpeedEstimate(meters, now, routeKey)
+      return
+    }
+
+    if (this.lastSpeedMeters < 0) {
+      this.lastSpeedMeters = meters
+      this.lastSpeedAt = now
+      this.lastSpeedRouteKey = routeKey
+    }
+  },
+
+  resetSpeedEstimate(meters, now, routeKey) {
+    this.setSpeedEstimate(-1)
+    this.lastSpeedMeters = meters
+    this.lastSpeedAt = now
+    this.lastSpeedRouteKey = routeKey
+    this.smoothedSpeed = -1
+    this.speedSamples = []
+    this.renderGauge()
+  },
+
+  stabilizeRawSpeed(speed, resolution) {
+    if (resolution >= 100) {
+      if (this.smoothedSpeed < 0 && speed > 110) return 110
+      if (this.smoothedSpeed >= 0) {
+        const high = this.smoothedSpeed + 22
+        const low = Math.max(0, this.smoothedSpeed - 18)
+        if (speed > high) return high
+        if (speed < low) return low
+      }
+    }
+    return speed
+  },
+
+  medianSpeed(speed) {
+    if (!this.speedSamples || this.speedSamples.length === undefined) {
+      this.speedSamples = []
+    }
+    this.speedSamples.push(speed)
+    if (this.speedSamples.length > 5) {
+      this.speedSamples.shift()
+    }
+    const sorted = this.speedSamples.slice(0).sort((a, b) => a - b)
+    return sorted[Math.floor(sorted.length / 2)]
+  },
+
+  smoothSpeed(speed, resolution) {
+    if (this.smoothedSpeed < 0) {
+      this.smoothedSpeed = speed
+      return speed
+    }
+    const gap = Math.abs(speed - this.smoothedSpeed)
+    const alpha = resolution >= 100 ? 0.18 : gap > 35 ? 0.15 : 0.35
+    this.smoothedSpeed = this.smoothedSpeed + (speed - this.smoothedSpeed) * alpha
+    return this.smoothedSpeed
+  },
+
+  setSpeedEstimate(speed) {
+    const value = Math.round(Number(speed))
+    if (isNaN(value) || value < 0 || value > 180) {
+      this.setField("speedNum", "--")
+      return
+    }
+    this.setField("speedNum", "" + value)
+  },
+
+  normalizeSpeed(value) {
+    const text = String(value || "").toLowerCase()
+    const match = text.match(/(\d+[.,]?\d*)/)
+    if (!match) return -1
+    const speed = Math.round(Number(match[1].replace(",", ".")))
+    if (isNaN(speed) || speed < 0 || speed > 180) return -1
+    return speed
+  },
+
   maybeVibrate(nav) {
+    if (this.vibrationPattern === "off") return
+    const nowMs = Date.now()
+    if (nowMs - this.lastVibratedAt < 1500) return
     const meters = this.distanceMeters(nav.distance)
     const hapticBucket = this.smartHapticBucket(meters)
     const hapticKey = this.vibrationPattern === "smart" && hapticBucket
       ? String(nav.direction || "") + "|" + String(nav.street || "") + "|" + hapticBucket
       : String(nav.direction || "") + "|" + String(nav.street || "")
-    const changedRoute = hapticKey !== this.lastHapticKey
-    if (!changedRoute) return
+    if (hapticKey === this.lastHapticKey) return
     this.lastHapticKey = hapticKey
+    this.lastVibratedAt = nowMs
 
     const pattern = this.resolveVibrationPattern(nav)
     this.runVibrationPattern(pattern, meters)
   },
 
   resolveVibrationPattern(nav) {
+    if (this.vibrationPattern === "off") return "none"
     if (this.vibrationPattern !== "smart") return this.vibrationPattern
-
     const meters = this.distanceMeters(nav.distance)
     if (meters >= 0) return "smart"
     return "none"
@@ -354,9 +849,10 @@ export default {
 
   smartHapticBucket(meters) {
     if (meters <= 0) return ""
-    if (meters <= 100) return "u100-" + Math.floor(meters / 5) * 5
-    if (meters <= 200) return "u200-" + Math.floor(meters / 10) * 10
-    return "o200-" + Math.floor(meters / 100) * 100
+    if (meters <= 70) return "close"
+    if (meters <= 150) return "near"
+    if (meters <= 300) return "mid"
+    return "far"
   },
 
   distanceMeters(value) {
@@ -368,6 +864,17 @@ export default {
     return match[2] === "km" ? Math.round(number * 1000) : Math.round(number)
   },
 
+  distanceResolution(value) {
+    const text = String(value || "").toLowerCase()
+    const match = text.match(/(\d+)(?:[.,](\d+))?\s*(km|m)/)
+    if (!match) return 1
+    if (match[3] === "m") return 1
+    const decimals = match[2] ? match[2].length : 0
+    if (decimals <= 0) return 1000
+    if (decimals === 1) return 100
+    return 10
+  },
+
   runVibrationPattern(pattern, meters) {
     const profile = this.resolveHapticProfile(pattern, meters)
     this.runPulse(profile.mode, profile.repeat, profile.delay)
@@ -375,37 +882,17 @@ export default {
 
   resolveHapticProfile(pattern, meters) {
     if (pattern === "none") {
-      return {
-        mode: "short",
-        repeat: 0,
-        delay: 0
-      }
+      return { mode: "short", repeat: 0, delay: 0 }
     }
-    if (pattern === "smart" && meters > 0) {
+    if (pattern === "smart") {
       return this.resolveSmartApproachProfile(meters)
     }
 
     const base = {
-      strong: {
-        mode: "long",
-        repeat: 3,
-        delay: 260
-      },
-      medium: {
-        mode: "long",
-        repeat: 1,
-        delay: 0
-      },
-      light: {
-        mode: "short",
-        repeat: 1,
-        delay: 0
-      }
-    }[this.vibrationIntensity] || {
-      mode: "long",
-      repeat: 1,
-      delay: 0
-    }
+      strong: { mode: "long", repeat: 3, delay: 260 },
+      medium: { mode: "long", repeat: 1, delay: 0 },
+      light: { mode: "short", repeat: 1, delay: 0 }
+    }[this.vibrationIntensity] || { mode: "long", repeat: 1, delay: 0 }
 
     if (pattern === "double") {
       base.repeat = Math.max(base.repeat, this.vibrationIntensity === "strong" ? 3 : 2)
@@ -420,86 +907,44 @@ export default {
   },
 
   resolveSmartApproachProfile(meters) {
-    if (meters >= 200) {
+    if (meters < 0 || meters <= 5) {
+      return { mode: "short", repeat: 0, delay: 0 }
+    }
+    if (meters <= 70) {
       return {
-        mode: "short",
-        repeat: 1,
-        delay: 0
+        mode: "long",
+        repeat: this.vibrationIntensity === "light" ? 2 : 3,
+        delay: 220
       }
     }
-    if (meters > 100) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "strong" ? 2 : 1,
-        delay: 260
-      }
-    }
-    if (meters >= 90) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "light" ? 1 : 2,
-        delay: 280
-      }
-    }
-    if (meters >= 80) {
+    if (meters <= 150) {
       return {
         mode: "short",
         repeat: 2,
-        delay: 230
+        delay: 220
       }
     }
-    if (meters >= 70) {
+    if (meters <= 300) {
       return {
         mode: "short",
-        repeat: this.vibrationIntensity === "strong" ? 3 : 2,
-        delay: 180
+        repeat: this.vibrationIntensity === "strong" ? 2 : 1,
+        delay: 240
       }
     }
-    if (meters >= 60) {
-      return {
-        mode: this.vibrationIntensity === "strong" ? "long" : "short",
-        repeat: this.vibrationIntensity === "light" ? 3 : 4,
-        delay: 110
-      }
+    return { mode: "short", repeat: 1, delay: 0 }
+  },
+
+  cancelPulseTimers() {
+    for (let i = 0; i < pulseTimers.length; i++) {
+      clearTimeout(pulseTimers[i])
     }
-    if (meters <= 5) {
-      return {
-        mode: "short",
-        repeat: 0,
-        delay: 0
-      }
-    }
-    if (meters <= 25) {
-      return {
-        mode: "long",
-        repeat: this.vibrationIntensity === "light" ? 2 : 4,
-        delay: 90
-      }
-    }
-    if (meters <= 50) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "strong" ? 4 : 3,
-        delay: 130
-      }
-    }
-    if (meters <= 75) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "light" ? 2 : 3,
-        delay: 190
-      }
-    }
-    return {
-      mode: "short",
-      repeat: this.vibrationIntensity === "light" ? 2 : 3,
-      delay: 230
-    }
+    pulseTimers = []
   },
 
   runPulse(mode, repeat, delay) {
+    this.cancelPulseTimers()
     for (let i = 0; i < repeat; i++) {
-      setTimeout(() => {
+      const id = setTimeout(() => {
         vibrator.vibrate({
           mode,
           fail: (data, code) => {
@@ -507,21 +952,7 @@ export default {
           }
         })
       }, i * delay)
-    }
-  },
-
-  resetAutoExitTimer() {
-    this.cancelAutoExitTimer()
-    if (!this.autoExitMinutes) return
-    autoExitTimer = setTimeout(() => {
-      this.exitApp()
-    }, this.autoExitMinutes * 60 * 1000)
-  },
-
-  cancelAutoExitTimer() {
-    if (autoExitTimer) {
-      clearTimeout(autoExitTimer)
-      autoExitTimer = null
+      pulseTimers.push(id)
     }
   }
 }
@@ -533,44 +964,20 @@ export default {
 .nav-page {
   width: 100%;
   height: 100%;
-  background-color: #05070a;
+  background-color: #000000;
   color: #ffffff;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding-left: 0px;
-  padding-right: 0px;
-  padding-top: 0px;
-  padding-bottom: 0px;
 }
 
-.minimal {
-  background-color: #000000;
-}
-
-.status-row {
+.clock {
   position: absolute;
-  top: 7px;
-  left: 18px;
-  width: 66px;
-  height: 24px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.status-text {
-  width: 66px;
-  height: 12px;
-  font-size: 9px;
-  color: #d7dde5;
-  text-align: center;
-}
-
-.clock-text {
-  width: 66px;
-  height: 12px;
-  font-size: 10px;
+  top: 5px;
+  left: 0px;
+  width: 106px;
+  height: 13px;
+  font-size: 11px;
   color: #ffffff;
   text-align: center;
 }
@@ -578,9 +985,9 @@ export default {
 .turn-box {
   position: absolute;
   left: 0px;
-  top: 35px;
+  top: 19px;
   width: 106px;
-  height: 92px;
+  height: 84px;
   border-radius: 8px;
   background-color: #000000;
   flex-direction: column;
@@ -588,135 +995,419 @@ export default {
   justify-content: center;
 }
 
-.asset-preload {
-  position: absolute;
-  left: -200px;
-  top: -200px;
-  width: 1px;
-  height: 1px;
-}
-
-.preload-img {
-  width: 1px;
-  height: 1px;
-}
-
-.turn-box-large {
-  position: absolute;
-  left: 0px;
-  top: 36px;
-  width: 106px;
-  height: 106px;
-  background-color: #000000;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
 .icon-stack {
-  width: 85px;
-  height: 85px;
-  align-items: center;
-  justify-content: center;
-}
-
-.icon-stack-large {
-  width: 100px;
-  height: 100px;
+  width: 82px;
+  height: 82px;
   align-items: center;
   justify-content: center;
 }
 
 .turn-img {
-  width: 85px;
-  height: 85px;
-  object-fit: contain;
-}
-
-.turn-img-large {
-  width: 100px !important;
-  height: 100px !important;
+  width: 82px;
+  height: 82px;
   object-fit: contain;
 }
 
 .distance {
   position: absolute;
   left: 5px;
-  top: 128px;
+  top: 103px;
   width: 96px;
-  height: 25px;
+  height: 24px;
   font-size: 22px;
   font-weight: bold;
   text-align: center;
   color: #ffffff;
-  margin-top: 0px;
-  margin-bottom: 0px;
 }
 
 .distance-large {
   position: absolute;
   left: 0px;
-  top: 150px;
+  top: 128px;
   width: 106px;
   height: 32px;
   font-size: 28px;
-  margin-top: 0px;
-  margin-bottom: 0px;
+  font-weight: bold;
+  text-align: center;
+  color: #ffffff;
 }
 
 .street {
   position: absolute;
   left: 4px;
-  top: 154px;
+  top: 127px;
   width: 98px;
-  height: 33px;
+  height: 27px;
   font-size: 12px;
-  line-height: 14px;
+  line-height: 13px;
   text-align: center;
   color: #d7dde5;
-}
-
-.street-no-distance {
-  top: 132px;
-  height: 46px;
-  font-size: 13px;
-  line-height: 15px;
 }
 
 .hint {
   position: absolute;
   left: 5px;
-  top: 188px;
+  top: 155px;
   width: 96px;
   height: 11px;
   font-size: 8px;
   text-align: center;
   color: #7f8a99;
-  margin-top: 0px;
 }
 
-.hint-no-distance {
-  top: 181px;
-  height: 12px;
-  font-size: 9px;
+.cam-hint {
+  position: absolute;
+  left: 0px;
+  top: 155px;
+  width: 106px;
+  height: 11px;
+  font-size: 8px;
+  text-align: center;
+  color: #d7dde5;
+}
+
+.cam-hint-warn {
+  position: absolute;
+  left: 0px;
+  top: 155px;
+  width: 106px;
+  height: 11px;
+  font-size: 8px;
+  text-align: center;
+  color: #ffd34d;
+}
+
+.cam-hint-urgent {
+  position: absolute;
+  left: 0px;
+  top: 155px;
+  width: 106px;
+  height: 11px;
+  font-size: 8px;
+  text-align: center;
+  color: #ff5a5f;
 }
 
 .eta {
   position: absolute;
   left: 5px;
-  top: 199px;
+  top: 165px;
   width: 96px;
   height: 11px;
   font-size: 8px;
   text-align: center;
   color: #aeb7c4;
-  margin-top: 0px;
 }
 
-.eta-no-distance {
-  top: 195px;
-  height: 13px;
-  font-size: 9px;
+.gauge {
+  position: absolute;
+  left: 27px;
+  top: 177px;
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  background-color: #000000;
 }
 
+.gauge-side {
+  position: absolute;
+  left: 4px;
+  top: 179px;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: #000000;
+}
+
+.gauge-top {
+  position: absolute;
+  left: 37px;
+  top: 199px;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background-color: #000000;
+}
+
+.seg-tile {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 52px;
+  height: 52px;
+}
+
+.seg-tile-side {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 48px;
+  height: 48px;
+}
+
+.seg-tile-top {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 32px;
+  height: 32px;
+}
+
+.gauge-num {
+  position: absolute;
+  left: 0px;
+  top: 15px;
+  width: 52px;
+  height: 16px;
+  font-size: 14px;
+  font-weight: bold;
+  text-align: center;
+  color: #ffffff;
+}
+
+.gauge-num-over {
+  position: absolute;
+  left: 0px;
+  top: 15px;
+  width: 52px;
+  height: 16px;
+  font-size: 14px;
+  font-weight: bold;
+  text-align: center;
+  color: #ff5a5f;
+}
+
+.gauge-unit {
+  position: absolute;
+  left: 0px;
+  top: 31px;
+  width: 52px;
+  height: 8px;
+  font-size: 6px;
+  text-align: center;
+  color: #aeb7c4;
+}
+
+.gauge-num-side {
+  position: absolute;
+  left: 0px;
+  top: 14px;
+  width: 48px;
+  height: 15px;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+  color: #ffffff;
+}
+
+.gauge-num-side-over {
+  position: absolute;
+  left: 0px;
+  top: 14px;
+  width: 48px;
+  height: 15px;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+  color: #ff5a5f;
+}
+
+.gauge-unit-side {
+  position: absolute;
+  left: 0px;
+  top: 29px;
+  width: 48px;
+  height: 8px;
+  font-size: 6px;
+  text-align: center;
+  color: #aeb7c4;
+}
+
+.gauge-num-top {
+  position: absolute;
+  left: 0px;
+  top: 9px;
+  width: 32px;
+  height: 14px;
+  font-size: 11px;
+  font-weight: bold;
+  text-align: center;
+  color: #ffffff;
+}
+
+.gauge-num-top-over {
+  position: absolute;
+  left: 0px;
+  top: 9px;
+  width: 32px;
+  height: 14px;
+  font-size: 11px;
+  font-weight: bold;
+  text-align: center;
+  color: #ff5a5f;
+}
+
+.cam-side {
+  position: absolute;
+  left: 54px;
+  top: 176px;
+  width: 48px;
+  height: 55px;
+}
+
+.cam-top {
+  position: absolute;
+  left: 6px;
+  top: 175px;
+  width: 94px;
+  height: 22px;
+}
+
+.cam-pin {
+  position: absolute;
+  left: 6px;
+  top: 0px;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.cam-pin-top {
+  position: absolute;
+  left: 14px;
+  top: 0px;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.cam-meters-side {
+  position: absolute;
+  left: 0px;
+  top: 36px;
+  width: 48px;
+  height: 17px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+
+.cam-meters-side-warn {
+  position: absolute;
+  left: 0px;
+  top: 36px;
+  width: 48px;
+  height: 17px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffd34d;
+  text-align: center;
+}
+
+.cam-meters-side-urgent {
+  position: absolute;
+  left: 0px;
+  top: 36px;
+  width: 48px;
+  height: 17px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ff5a5f;
+  text-align: center;
+}
+
+.cam-meters-top {
+  position: absolute;
+  left: 42px;
+  top: 2px;
+  width: 48px;
+  height: 18px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: left;
+}
+
+.cam-meters-top-warn {
+  position: absolute;
+  left: 42px;
+  top: 2px;
+  width: 48px;
+  height: 18px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffd34d;
+  text-align: left;
+}
+
+.cam-meters-top-urgent {
+  position: absolute;
+  left: 42px;
+  top: 2px;
+  width: 48px;
+  height: 18px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ff5a5f;
+  text-align: left;
+}
+
+.badge-gauge {
+  position: absolute;
+  left: 66px;
+  top: 174px;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background-color: #ffffff;
+  border: 2.4px solid #d8232a;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-gauge-side {
+  position: absolute;
+  left: 33px;
+  top: 175px;
+  width: 21px;
+  height: 21px;
+  border-radius: 11px;
+  background-color: #ffffff;
+  border: 2.4px solid #d8232a;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-gauge-top {
+  position: absolute;
+  left: 60px;
+  top: 199px;
+  width: 19px;
+  height: 19px;
+  border-radius: 10px;
+  background-color: #ffffff;
+  border: 2.4px solid #d8232a;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-corner {
+  position: absolute;
+  left: 79px;
+  top: 7px;
+  width: 23px;
+  height: 23px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  border: 2.4px solid #d8232a;
+  align-items: center;
+  justify-content: center;
+}
+
+.limit-num {
+  font-size: 11px;
+  font-weight: bold;
+  color: #101418;
+}
 </style>

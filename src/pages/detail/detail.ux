@@ -1,352 +1,409 @@
 <template>
-  <div class="detail-page" @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd">
+  <div class="detail-page">
     <div class="top-bar">
-      <text class="title">Settings</text>
-      <input class="close-btn" type="button" value="Back" onclick="goBack" />
+      <div class="back-pill" onclick="goBack">
+        <text class="back-text">{{ strBackTitle }}</text>
+      </div>
     </div>
 
-    <div class="setting-card">
-      <text class="group-title">Display</text>
-      <input class="setting-row" type="button" value="Minimal mode      {{ highContrast ? 'ON' : 'OFF' }}" onclick="toggleHighContrast" />
-      <text class="hint" show="{{ highContrast }}">Double tap nav screen to exit minimal</text>
-      <input class="setting-row" type="button" value="Screen            {{ screenMode }}" onclick="cycleScreenMode" />
-      <input class="setting-row" type="button" value="Brightness        {{ brightnessPercent }}%" onclick="cycleBrightness" />
-    </div>
+    <list class="scroll-list">
+      <list-item type="hdr" class="hdr-item">
+        <text class="group-hdr">{{ gDisplay }}</text>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="toggleSpeedo">
+          <text class="card-lbl">{{ lSpeedo }}</text>
+          <text class="card-val">{{ vSpeedo }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="toggleCamera">
+          <text class="card-lbl">{{ lCamera }}</text>
+          <text class="card-val">{{ vCamera }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleCamlay">
+          <text class="card-lbl">{{ lCamlay }}</text>
+          <text class="card-val">{{ vCamlay }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleStyle">
+          <text class="card-lbl">{{ lStyle }}</text>
+          <text class="card-val">{{ vStyle }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="toggleLimit">
+          <text class="card-lbl">{{ lLimit }}</text>
+          <text class="card-val">{{ vLimit }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="toggleMinimal">
+          <text class="card-lbl">{{ lMinimal }}</text>
+          <text class="card-val">{{ vMinimal }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleScreen">
+          <text class="card-lbl">{{ lScreen }}</text>
+          <text class="card-val">{{ vScreen }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleBright">
+          <text class="card-lbl">{{ lBright }}</text>
+          <text class="card-val">{{ vBright }}</text>
+        </div>
+      </list-item>
 
-    <div class="setting-card">
-      <text class="group-title">Haptic</text>
-      <input class="setting-row" type="button" value="Strength          {{ vibrationIntensity }}" onclick="cycleIntensity" />
-      <input class="setting-row" type="button" value="Pattern           {{ vibrationPattern }}" onclick="cyclePattern" />
-      <input class="test-row" type="button" value="Test haptic" onclick="testHaptic" />
-    </div>
+      <list-item type="hdr" class="hdr-item">
+        <text class="group-hdr">{{ gSync }}</text>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleNavSource">
+          <text class="card-lbl">{{ lNavSource }}</text>
+          <text class="card-val">{{ vNavSource }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleSpeedSource">
+          <text class="card-lbl">{{ lSpeedSource }}</text>
+          <text class="card-val">{{ vSpeedSource }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleRefresh">
+          <text class="card-lbl">{{ lRefresh }}</text>
+          <text class="card-val">{{ vRefresh }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleSpeedMode">
+          <text class="card-lbl">{{ lSpeedMode }}</text>
+          <text class="card-val">{{ vSpeedMode }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleGpsFilter">
+          <text class="card-lbl">{{ lGpsFilter }}</text>
+          <text class="card-val">{{ vGpsFilter }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleGpsProv">
+          <text class="card-lbl">{{ lGpsProv }}</text>
+          <text class="card-val">{{ vGpsProv }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleAutoExit">
+          <text class="card-lbl">{{ lAutoExit }}</text>
+          <text class="card-val">{{ vAutoExit }}</text>
+        </div>
+      </list-item>
 
-    <div class="setting-card">
-      <text class="group-title">Sync</text>
-      <input class="setting-row" type="button" value="Refresh           {{ refreshMode }}" onclick="cycleRefresh" />
-      <input class="setting-row" type="button" value="Auto exit         {{ autoExitText }}" onclick="cycleAutoExit" />
-    </div>
+      <list-item type="hdr" class="hdr-item">
+        <text class="group-hdr">{{ gHaptic }}</text>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleStrength">
+          <text class="card-lbl">{{ lStrength }}</text>
+          <text class="card-val">{{ vStrength }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cyclePattern">
+          <text class="card-lbl">{{ lPattern }}</text>
+          <text class="card-val">{{ vPattern }}</text>
+        </div>
+      </list-item>
+
+      <list-item type="hdr" class="hdr-item">
+        <text class="group-hdr">{{ gLang }}</text>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="cycleLang">
+          <text class="card-lbl">{{ lLang }}</text>
+          <text class="card-val">{{ vLang }}</text>
+        </div>
+      </list-item>
+
+      <list-item type="back" class="back-item">
+        <div class="bottom-back" onclick="goBack">
+          <text class="back-text">{{ strBackBottom }}</text>
+        </div>
+      </list-item>
+    </list>
   </div>
 </template>
 
 <script>
 import router from "@system.router"
-import app from "@system.app"
-import interconnect from "@system.interconnect"
 import vibrator from "@system.vibrator"
 import {
+  APP_VERSION,
   loadSettings,
   saveSettings,
-  applyKeepScreenOn
+  applyKeepScreenOn,
+  t
 } from "../../common/settings"
 
-let connect = null
+const BRIGHT_STEPS = [40, 60, 80, 100]
+const AUTO_EXIT_STEPS = [0, 5, 10, 20]
 
 export default {
   private: {
-    touchStartX: 0,
-    touchStartY: 0,
-    touchEndX: 0,
-    touchEndY: 0,
-    isTouching: false,
-    highContrast: false,
-    keepScreenOn: false,
-    screenMode: "system",
-    brightnessPercent: 70,
-    vibrationIntensity: "medium",
-    vibrationPattern: "smart",
-    refreshMode: "realtime",
-    autoExitMinutes: 10,
-    autoExitText: "10m"
+    settings: null,
+    strBackTitle: "‹ Back · v1.2.8",
+    strBackBottom: "Back",
+    gDisplay: "DISPLAY",
+    gHaptic: "HAPTIC",
+    gSync: "SYNC",
+    gLang: "LANGUAGE",
+    lMinimal: "Minimal mode",
+    vMinimal: "off",
+    lSpeedo: "Show speedo",
+    vSpeedo: "ON",
+    lStyle: "Speedo style",
+    vStyle: "Smooth",
+    lLimit: "Show limit",
+    vLimit: "ON",
+    lCamlay: "Alert layout",
+    vCamlay: "Side",
+    lCamera: "Road alerts",
+    vCamera: "ON",
+    lScreen: "Screen",
+    vScreen: "system",
+    lBright: "Brightness",
+    vBright: "70%",
+    lStrength: "Strength",
+    vStrength: "medium",
+    lPattern: "Pattern",
+    vPattern: "smart",
+    lNavSource: "Nav source",
+    vNavSource: "Auto",
+    lSpeedSource: "Speed source",
+    vSpeedSource: "Waze",
+    lRefresh: "Refresh",
+    vRefresh: "realtime",
+    lSpeedMode: "Speed",
+    vSpeedMode: "distance",
+    lGpsFilter: "GPS filter",
+    vGpsFilter: "balanced",
+    lGpsProv: "GPS provider",
+    vGpsProv: "fused",
+    lAutoExit: "Auto exit",
+    vAutoExit: "10m",
+    lLang: "Language",
+    vLang: "English"
   },
 
   onInit() {
-    this.bindInterconnect()
-    this.loadUserSettings()
-  },
-
-  onShow() {
-    this.loadUserSettings()
-  },
-
-  exitApp() {
-    if (app && app.terminate) {
-      app.terminate()
-      return
-    }
-    router.back()
+    loadSettings((settings) => {
+      this.settings = settings
+      this.rebuild()
+    })
   },
 
   goBack() {
     router.back()
   },
 
-  loadUserSettings() {
-    loadSettings((settings) => {
-      this.applySettings(settings, false)
-    })
+  rebuild() {
+    const s = this.settings
+    const vi = s.lang === "vi"
+    const on = vi ? "BẬT" : "ON"
+    const off = vi ? "Tắt" : "Off"
+
+    this.strBackTitle = "‹ " + t(s.lang, "back") + " · v" + APP_VERSION
+    this.strBackBottom = t(s.lang, "back")
+    this.gDisplay = t(s.lang, "groupDisplay")
+    this.gHaptic = t(s.lang, "groupHaptic")
+    this.gSync = t(s.lang, "groupSync")
+    this.gLang = t(s.lang, "groupLang")
+
+    this.lSpeedo = t(s.lang, "speedo")
+    this.vSpeedo = s.speedo ? on : off
+    this.lCamera = t(s.lang, "camera")
+    this.vCamera = s.camAlert ? on : off
+    this.lCamlay = t(s.lang, "camlay")
+    this.vCamlay = vi
+      ? (s.camLayout === "top" ? "Trên gauge" : s.camLayout === "hint" ? "Dòng nguồn" : "Bên phải")
+      : (s.camLayout === "top" ? "Top" : s.camLayout === "hint" ? "Hint" : "Side")
+    this.lStyle = t(s.lang, "style")
+    this.vStyle = s.speedoStyle === "tick" ? (vi ? "Vạch" : "Tick") : (vi ? "Mượt" : "Smooth")
+    this.lLimit = t(s.lang, "limit")
+    this.vLimit = s.showLimit ? on : off
+    this.lMinimal = t(s.lang, "minimal")
+    this.vMinimal = s.highContrast ? on : off
+    this.lScreen = t(s.lang, "screen")
+    this.vScreen = s.screenMode
+    this.lBright = t(s.lang, "bright")
+    this.vBright = s.brightnessPercent + "%"
+
+    this.lNavSource = t(s.lang, "navSource")
+    this.vNavSource = s.navSource === "waze"
+      ? t(s.lang, "navWaze")
+      : s.navSource === "gmaps"
+        ? t(s.lang, "navGmaps")
+        : t(s.lang, "navAuto")
+    this.lSpeedSource = t(s.lang, "speedSource")
+    this.vSpeedSource = s.speedSource === "gps" ? "GPS" : "Waze"
+    this.lRefresh = t(s.lang, "refresh")
+    this.vRefresh = s.refreshMode
+    this.lSpeedMode = t(s.lang, "speed")
+    this.vSpeedMode = s.speedMode
+    this.lGpsFilter = t(s.lang, "gpsfilter")
+    this.vGpsFilter = s.gpsProfile
+    this.lGpsProv = t(s.lang, "gpsprov")
+    this.vGpsProv = s.speedProvider
+    this.lAutoExit = t(s.lang, "autoexit")
+    this.vAutoExit = s.autoExitMinutes ? s.autoExitMinutes + "m" : off
+
+    this.lStrength = t(s.lang, "strength")
+    this.vStrength = s.vibrationIntensity
+    this.lPattern = t(s.lang, "pattern")
+    this.vPattern = s.vibrationPattern
+
+    this.lLang = t(s.lang, "lang")
+    this.vLang = vi ? "Tiếng Việt" : "English"
   },
 
-  applySettings(settings, persist) {
-    this.highContrast = settings.highContrast
-    this.keepScreenOn = settings.keepScreenOn
-    this.screenMode = settings.screenMode
-    this.brightnessPercent = settings.brightnessPercent
-    this.vibrationIntensity = settings.vibrationIntensity
-    this.vibrationPattern = settings.vibrationPattern
-    this.refreshMode = settings.refreshMode
-    this.autoExitMinutes = settings.autoExitMinutes
-    this.autoExitText = this.autoExitMinutes === 0 ? "off" : this.autoExitMinutes + "m"
-    applyKeepScreenOn(this.screenMode, this.brightnessPercent)
-    if (persist) {
-      saveSettings(settings)
-      this.sendConfig(settings)
-    }
+  commit() {
+    saveSettings(this.settings)
+    this.rebuild()
   },
 
-  bindInterconnect() {
-    try {
-      connect = interconnect.instance()
-    } catch (e) {
-      console.log("settings interconnect fail " + e.message)
-    }
+  toggleMinimal() {
+    if (!this.settings) return
+    this.settings.highContrast = !this.settings.highContrast
+    this.commit()
   },
 
-  sendConfig(settings) {
-    if (!connect) return
-    try {
-      connect.send({
-        data: {
-          tag: "__cfg__",
-          refreshMode: settings.refreshMode
-        },
-        fail: (data, code) => {
-          console.log("config send fail " + code)
-        }
-      })
-    } catch (e) {
-      console.log("config send exception " + e.message)
-    }
+  toggleSpeedo() {
+    if (!this.settings) return
+    this.settings.speedo = !this.settings.speedo
+    this.commit()
   },
 
-  currentSettings() {
-    return {
-      highContrast: this.highContrast,
-      keepScreenOn: this.screenMode !== "system",
-      screenMode: this.screenMode,
-      brightnessPercent: this.brightnessPercent,
-      vibrationIntensity: this.vibrationIntensity,
-      vibrationPattern: this.vibrationPattern,
-      refreshMode: this.refreshMode,
-      autoExitMinutes: this.autoExitMinutes
-    }
+  toggleLimit() {
+    if (!this.settings) return
+    this.settings.showLimit = !this.settings.showLimit
+    this.commit()
   },
 
-  toggleHighContrast() {
-    const settings = this.currentSettings()
-    settings.highContrast = !settings.highContrast
-    this.applySettings(settings, true)
+  toggleCamera() {
+    if (!this.settings) return
+    this.settings.camAlert = !this.settings.camAlert
+    this.commit()
   },
 
-  cycleScreenMode() {
-    const settings = this.currentSettings()
-    const order = ["system", "on", "auto"]
-    const index = order.indexOf(settings.screenMode)
-    settings.screenMode = order[(index + 1) % order.length]
-    settings.keepScreenOn = settings.screenMode !== "system"
-    this.applySettings(settings, true)
+  cycleStyle() {
+    if (!this.settings) return
+    this.settings.speedoStyle = this.settings.speedoStyle === "smooth" ? "tick" : "smooth"
+    this.runHaptic()
+    this.commit()
   },
 
-  cycleBrightness() {
-    const settings = this.currentSettings()
-    settings.brightnessPercent = settings.brightnessPercent >= 100 ? 10 : settings.brightnessPercent + 10
-    this.applySettings(settings, true)
+  cycleCamlay() {
+    if (!this.settings) return
+    this.settings.camLayout = this.settings.camLayout === "side" ? "top" : this.settings.camLayout === "top" ? "hint" : "side"
+    this.commit()
   },
 
-  cycleIntensity() {
-    const order = ["strong", "medium", "light"]
-    const settings = this.currentSettings()
-    const index = order.indexOf(settings.vibrationIntensity)
-    settings.vibrationIntensity = order[(index + 1) % order.length]
-    this.applySettings(settings, true)
+  cycleScreen() {
+    if (!this.settings) return
+    this.settings.screenMode = this.settings.screenMode === "system" ? "on" : this.settings.screenMode === "on" ? "auto" : "system"
+    applyKeepScreenOn(this.settings.screenMode, this.settings.brightnessPercent)
+    this.commit()
+  },
+
+  cycleBright() {
+    if (!this.settings) return
+    const idx = BRIGHT_STEPS.indexOf(this.settings.brightnessPercent)
+    this.settings.brightnessPercent = idx >= 0 && idx < BRIGHT_STEPS.length - 1 ? BRIGHT_STEPS[idx + 1] : BRIGHT_STEPS[0]
+    applyKeepScreenOn(this.settings.screenMode, this.settings.brightnessPercent)
+    this.commit()
+  },
+
+  cycleStrength() {
+    if (!this.settings) return
+    const list = ["strong", "medium", "light"]
+    this.settings.vibrationIntensity = list[(list.indexOf(this.settings.vibrationIntensity) + 1) % list.length]
+    this.runHaptic()
+    this.commit()
   },
 
   cyclePattern() {
-    const order = ["smart", "long", "double"]
-    const settings = this.currentSettings()
-    const index = order.indexOf(settings.vibrationPattern)
-    settings.vibrationPattern = order[(index + 1) % order.length]
-    this.applySettings(settings, true)
+    if (!this.settings) return
+    const list = ["smart", "long", "double", "off"]
+    this.settings.vibrationPattern = list[(list.indexOf(this.settings.vibrationPattern) + 1) % list.length]
+    this.runHaptic()
+    this.commit()
+  },
+
+  cycleNavSource() {
+    if (!this.settings) return
+    const list = ["auto", "waze", "gmaps"]
+    this.settings.navSource = list[(list.indexOf(this.settings.navSource) + 1) % list.length]
+    this.commit()
+  },
+
+  cycleSpeedSource() {
+    if (!this.settings) return
+    this.settings.speedSource = this.settings.speedSource === "gps" ? "waze" : "gps"
+    this.commit()
   },
 
   cycleRefresh() {
-    const settings = this.currentSettings()
-    settings.refreshMode = settings.refreshMode === "realtime" ? "changes" : "realtime"
-    this.applySettings(settings, true)
+    if (!this.settings) return
+    this.settings.refreshMode = this.settings.refreshMode === "realtime" ? "changes" : "realtime"
+    this.commit()
+  },
+
+  cycleSpeedMode() {
+    if (!this.settings) return
+    this.settings.speedMode = this.settings.speedMode === "distance" ? "gps" : "distance"
+    this.commit()
+  },
+
+  cycleGpsFilter() {
+    if (!this.settings) return
+    const list = ["smooth", "balanced", "responsive", "realtime"]
+    this.settings.gpsProfile = list[(list.indexOf(this.settings.gpsProfile) + 1) % list.length]
+    this.commit()
+  },
+
+  cycleGpsProv() {
+    if (!this.settings) return
+    this.settings.speedProvider = this.settings.speedProvider === "fused" ? "location" : "fused"
+    this.commit()
   },
 
   cycleAutoExit() {
-    const order = [10, 5, 0]
-    const settings = this.currentSettings()
-    const index = order.indexOf(settings.autoExitMinutes)
-    settings.autoExitMinutes = order[(index + 1) % order.length]
-    this.applySettings(settings, true)
+    if (!this.settings) return
+    const idx = AUTO_EXIT_STEPS.indexOf(this.settings.autoExitMinutes)
+    this.settings.autoExitMinutes = idx >= 0 && idx < AUTO_EXIT_STEPS.length - 1 ? AUTO_EXIT_STEPS[idx + 1] : AUTO_EXIT_STEPS[0]
+    this.commit()
   },
 
-  testHaptic() {
-    const pattern = this.vibrationPattern === "double" ? "double" : this.vibrationPattern === "long" ? "long" : "single"
-    const profile = this.resolveHapticProfile(this.vibrationPattern === "smart" ? "smart" : pattern, 55)
-    for (let i = 0; i < profile.repeat; i++) {
-      setTimeout(() => {
-        vibrator.vibrate({
-          mode: profile.mode,
-          fail: (data, code) => {
-            console.log("test vibrate fail " + code)
-          }
-        })
-      }, i * profile.delay)
-    }
+  cycleLang() {
+    if (!this.settings) return
+    this.settings.lang = this.settings.lang === "en" ? "vi" : "en"
+    this.commit()
   },
 
-  resolveHapticProfile(pattern, meters) {
-    if (pattern === "smart" && meters > 0) {
-      return this.resolveSmartApproachProfile(meters)
-    }
-
-    const base = {
-      strong: {
-        mode: "long",
-        repeat: 3,
-        delay: 260
-      },
-      medium: {
-        mode: "long",
-        repeat: 1,
-        delay: 0
-      },
-      light: {
-        mode: "short",
-        repeat: 1,
-        delay: 0
+  runHaptic() {
+    const mode = this.settings.vibrationIntensity === "light" ? "short" : "long"
+    vibrator.vibrate({
+      mode,
+      fail: (data, code) => {
+        console.log("vibrate fail " + code)
       }
-    }[this.vibrationIntensity] || {
-      mode: "long",
-      repeat: 1,
-      delay: 0
-    }
-
-    if (pattern === "double") {
-      base.repeat = Math.max(base.repeat, this.vibrationIntensity === "strong" ? 3 : 2)
-      base.delay = 260
-    }
-    if (pattern === "long") {
-      base.mode = "long"
-      base.repeat = Math.max(base.repeat, this.vibrationIntensity === "strong" ? 3 : 1)
-      base.delay = base.repeat > 1 ? 260 : 0
-    }
-    return base
-  },
-
-  resolveSmartApproachProfile(meters) {
-    if (meters >= 200) {
-      return {
-        mode: "short",
-        repeat: 1,
-        delay: 0
-      }
-    }
-    if (meters > 100) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "strong" ? 2 : 1,
-        delay: 260
-      }
-    }
-    if (meters >= 90) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "light" ? 1 : 2,
-        delay: 280
-      }
-    }
-    if (meters >= 80) {
-      return {
-        mode: "short",
-        repeat: 2,
-        delay: 230
-      }
-    }
-    if (meters >= 70) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "strong" ? 3 : 2,
-        delay: 180
-      }
-    }
-    if (meters >= 60) {
-      return {
-        mode: this.vibrationIntensity === "strong" ? "long" : "short",
-        repeat: this.vibrationIntensity === "light" ? 3 : 4,
-        delay: 110
-      }
-    }
-    if (meters <= 5) {
-      return {
-        mode: "short",
-        repeat: 0,
-        delay: 0
-      }
-    }
-    if (meters <= 25) {
-      return {
-        mode: "long",
-        repeat: this.vibrationIntensity === "light" ? 2 : 4,
-        delay: 90
-      }
-    }
-    if (meters <= 50) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "strong" ? 4 : 3,
-        delay: 130
-      }
-    }
-    if (meters <= 75) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "light" ? 2 : 3,
-        delay: 190
-      }
-    }
-    return {
-      mode: "short",
-      repeat: this.vibrationIntensity === "light" ? 2 : 3,
-      delay: 230
-    }
-  },
-
-  onTouchStart(e) {
-    if (!e || !e.touches || !e.touches[0]) return
-    this.isTouching = true
-    this.touchStartX = e.touches[0].clientX
-    this.touchStartY = e.touches[0].clientY
-    this.touchEndX = this.touchStartX
-    this.touchEndY = this.touchStartY
-  },
-
-  onTouchMove(e) {
-    if (!this.isTouching || !e || !e.touches || !e.touches[0]) return
-    this.touchEndX = e.touches[0].clientX
-    this.touchEndY = e.touches[0].clientY
-  },
-
-  onTouchEnd() {
-    if (!this.isTouching) return
-    this.isTouching = false
-    const deltaX = this.touchEndX - this.touchStartX
-    const deltaY = this.touchEndY - this.touchStartY
-    if (deltaX > 50 && Math.abs(deltaX) > Math.abs(deltaY)) {
-      this.exitApp()
-    }
+    })
   }
 }
 </script>
@@ -357,93 +414,115 @@ export default {
 .detail-page {
   width: 100%;
   height: 100%;
-  background-color: #05070a;
+  background-color: #000000;
   color: #ffffff;
   flex-direction: column;
-  justify-content: flex-start;
-  align-items: center;
-  padding-left: 5px;
-  padding-right: 5px;
-  padding-top: 5px;
 }
 
 .top-bar {
-  width: 96px;
-  height: 18px;
-  flex-direction: row;
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 106px;
+  height: 34px;
+  background-color: #000000;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2px;
+  justify-content: center;
 }
 
-.title {
-  width: 50px;
-  height: 16px;
-  font-size: 12px;
+.back-pill {
+  width: 92px;
+  height: 24px;
+  margin-top: 4px;
+  border-radius: 12px;
+  background-color: #243447;
+  align-items: center;
+  justify-content: center;
+}
+
+.back-text {
+  font-size: 9px;
   font-weight: bold;
   color: #ffffff;
-}
-
-.close-btn {
-  width: 38px;
-  height: 16px;
-  border-radius: 5px;
-  background-color: #263241;
-  color: #ffffff;
-  font-size: 8px;
   text-align: center;
 }
 
-.setting-card {
-  width: 96px;
-  border-radius: 7px;
-  background-color: #101722;
-  padding-left: 3px;
-  padding-right: 3px;
-  padding-top: 2px;
-  padding-bottom: 2px;
-  margin-top: 2px;
+.scroll-list {
+  position: absolute;
+  left: 0px;
+  top: 34px;
+  width: 106px;
+  height: 196px;
   flex-direction: column;
-  align-items: center;
 }
 
-.group-title {
-  width: 88px;
-  height: 8px;
-  font-size: 7px;
+.hdr-item {
+  width: 106px;
+  height: 20px;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 2px;
+}
+
+.card-item {
+  width: 106px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+
+.back-item {
+  width: 106px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+}
+
+.group-hdr {
+  width: 96px;
+  height: 12px;
+  padding-left: 4px;
+  font-size: 8px;
+  font-weight: bold;
   color: #8fcbff;
   text-align: left;
 }
 
-.setting-row {
-  width: 88px;
-  height: 14px;
-  border-radius: 5px;
-  background-color: #1a2635;
-  color: #ffffff;
-  font-size: 7px;
-  text-align: center;
-  margin-top: 2px;
+.card {
+  width: 96px;
+  height: 34px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 10px;
+  background-color: #162231;
+  flex-direction: column;
+  justify-content: center;
 }
 
-.test-row {
-  width: 88px;
-  height: 14px;
-  border-radius: 5px;
-  background-color: #224536;
-  color: #d8ffe9;
-  font-size: 7px;
-  text-align: center;
-  margin-top: 2px;
+.card-lbl {
+  width: 80px;
+  height: 11px;
+  font-size: 8px;
+  color: #9ab0c7;
+  text-align: left;
 }
 
-.hint {
-  width: 88px;
-  height: 8px;
-  font-size: 7px;
-  line-height: 7px;
-  color: #aeb7c4;
-  text-align: center;
+.card-val {
+  width: 80px;
+  height: 15px;
   margin-top: 1px;
+  font-size: 11px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: left;
+}
+
+.bottom-back {
+  width: 96px;
+  height: 28px;
+  border-radius: 12px;
+  background-color: #243447;
+  align-items: center;
+  justify-content: center;
 }
 </style>

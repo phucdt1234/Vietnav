@@ -1,7 +1,9 @@
-/.nyc_output
-/coverage
-/node_modules
-/sign
-/dist
-/build
-.husky/
+node_modules/
+dist/
+build/
+.temp*/
+*.log
+.DS_Store
+sign/
+graphify-out/
+vvd_test.js

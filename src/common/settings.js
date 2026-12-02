@@ -1,6 +1,8 @@
 import storage from "@system.storage"
 import brightness from "@system.brightness"
 
+export const APP_VERSION = "1.2.8"
+
 export const DEFAULT_SETTINGS = {
   highContrast: false,
   keepScreenOn: false,
@@ -9,7 +11,138 @@ export const DEFAULT_SETTINGS = {
   vibrationIntensity: "medium",
   vibrationPattern: "smart",
   refreshMode: "realtime",
-  autoExitMinutes: 10
+  navSource: "auto",
+  speedSource: "waze",
+  speedMode: "distance",
+  gpsProfile: "balanced",
+  speedProvider: "fused",
+  autoExitMinutes: 10,
+  speedo: true,
+  speedoStyle: "smooth",
+  showLimit: true,
+  camLayout: "side",
+  camAlert: true,
+  lang: "en"
+}
+
+export const STR = {
+  en: {
+    settings: "Settings",
+    back: "Back",
+    groupDisplay: "DISPLAY",
+    groupHaptic: "HAPTIC",
+    groupSync: "SYNC",
+    groupLang: "LANGUAGE",
+    minimal: "Minimal mode",
+    speedo: "Show speedo",
+    style: "Speedo style",
+    limit: "Show limit",
+    camlay: "Alert layout",
+    camera: "Road alerts",
+    screen: "Screen",
+    bright: "Brightness",
+    strength: "Strength",
+    pattern: "Pattern",
+    testhaptic: "Test haptic",
+    navSource: "Nav source",
+    navAuto: "Auto",
+    navWaze: "Waze",
+    navGmaps: "Maps",
+    freeDrive: "Free drive",
+    speedSource: "Speed source",
+    refresh: "Refresh",
+    speed: "Speed",
+    gpsfilter: "GPS filter",
+    gpsprov: "GPS provider",
+    autoexit: "Auto exit",
+    lang: "Language",
+    navigating: "Navigating",
+    continueStreet: "Continue",
+    camSpeed: "Speed camera",
+    camRed: "Red light",
+    camDist: "Distance cam",
+    camPolice: "Police",
+    camWork: "Roadwork",
+    camHole: "Pothole",
+    camCrash: "Accident",
+    camClose: "Road closed",
+    camJam: "Traffic jam",
+    camStop: "Stopped car",
+    camLane: "Blocked lane",
+    camObj: "Object",
+    camFlood: "Flooding",
+    camSlip: "Slippery",
+    camRain: "Bad weather",
+    camRail: "Railroad",
+    camToll: "Toll booth",
+    camBump: "Speed bump",
+    camSchool: "School zone",
+    camCurve: "Sharp curve",
+    camAnim: "Animal",
+    camHaz: "Hazard",
+    minimalHint: "Double tap nav screen to exit minimal"
+  },
+  vi: {
+    settings: "Cài đặt",
+    back: "Quay lại",
+    groupDisplay: "HIỂN THỊ",
+    groupHaptic: "RUNG",
+    groupSync: "ĐỒNG BỘ",
+    groupLang: "NGÔN NGỮ",
+    minimal: "Chế độ tối giản",
+    speedo: "Hiện tốc độ kế",
+    style: "Kiểu tốc độ kế",
+    limit: "Hiện giới hạn",
+    camlay: "Bố cục cảnh báo",
+    camera: "Cảnh báo đường",
+    screen: "Màn hình",
+    bright: "Độ sáng",
+    strength: "Cường độ",
+    pattern: "Kiểu rung",
+    testhaptic: "Thử rung",
+    navSource: "Nguồn dẫn đường",
+    navAuto: "Tự động",
+    navWaze: "Waze",
+    navGmaps: "Maps",
+    freeDrive: "Lái tự do",
+    speedSource: "Nguồn tốc độ",
+    refresh: "Làm mới",
+    speed: "Tốc độ",
+    gpsfilter: "Lọc GPS",
+    gpsprov: "Nguồn GPS",
+    autoexit: "Tự thoát",
+    lang: "Ngôn ngữ",
+    navigating: "Đang dẫn đường",
+    continueStreet: "Đi tiếp",
+    camSpeed: "Camera tốc độ",
+    camRed: "Camera đèn đỏ",
+    camDist: "Camera cự ly",
+    camPolice: "Cảnh sát",
+    camWork: "Đường sửa chữa",
+    camHole: "Ổ gà",
+    camCrash: "Tai nạn",
+    camClose: "Đường đóng",
+    camJam: "Ùn tắc",
+    camStop: "Xe dừng",
+    camLane: "Làn bị chặn",
+    camObj: "Vật cản",
+    camFlood: "Ngập nước",
+    camSlip: "Đường trơn",
+    camRain: "Thời tiết xấu",
+    camRail: "Đường sắt",
+    camToll: "Trạm thu phí",
+    camBump: "Gờ giảm tốc",
+    camSchool: "Trường học",
+    camCurve: "Đoạn cua gấp",
+    camAnim: "Động vật",
+    camHaz: "Nguy hiểm",
+    minimalHint: "Chạm nhanh 2 lần màn hình để thoát chế độ tối giản"
+  }
+}
+
+export function t(lang, key) {
+  const table = STR[lang] || STR.en
+  return table[key] || STR.en[key] || key
 }
 
 const KEY = "BANDNAV_SETTINGS"
@@ -88,15 +221,28 @@ export function normalizeSettings(value) {
     }
   }
   obj = obj || {}
+  const autoExit = Number(obj.autoExitMinutes)
+  const rawProv = obj.speedProvider === "location_manager" ? "location" : obj.speedProvider
   return {
     highContrast: obj.highContrast === true || obj.highContrast === "true",
     keepScreenOn: obj.keepScreenOn === true || obj.keepScreenOn === "true",
     screenMode: pick(obj.screenMode, ["system", "on", "auto"], obj.keepScreenOn === true || obj.keepScreenOn === "true" ? "on" : "system"),
     brightnessPercent: normalizeBrightnessPercent(obj.brightnessPercent),
     vibrationIntensity: pick(obj.vibrationIntensity, ["strong", "medium", "light"], "medium"),
-    vibrationPattern: pick(obj.vibrationPattern, ["smart", "long", "double"], "smart"),
+    vibrationPattern: pick(obj.vibrationPattern, ["smart", "long", "double", "off"], "smart"),
     refreshMode: pick(obj.refreshMode, ["realtime", "changes"], "realtime"),
-    autoExitMinutes: Number(obj.autoExitMinutes) === 5 ? 5 : Number(obj.autoExitMinutes) === 0 ? 0 : 10
+    navSource: pick(obj.navSource, ["auto", "waze", "gmaps"], "auto"),
+    speedSource: pick(obj.speedSource, ["waze", "gps"], "waze"),
+    speedMode: pick(obj.speedMode, ["distance", "gps"], "distance"),
+    gpsProfile: pick(obj.gpsProfile, ["balanced", "smooth", "responsive", "realtime"], "balanced"),
+    speedProvider: pick(rawProv, ["fused", "location"], "fused"),
+    autoExitMinutes: [0, 5, 10, 20].indexOf(autoExit) >= 0 ? autoExit : 10,
+    speedo: obj.speedo !== false && obj.speedo !== "false",
+    speedoStyle: pick(obj.speedoStyle, ["smooth", "tick"], "smooth"),
+    showLimit: obj.showLimit !== false && obj.showLimit !== "false",
+    camLayout: pick(obj.camLayout, ["side", "top", "hint"], "side"),
+    camAlert: obj.camAlert !== false && obj.camAlert !== "false",
+    lang: pick(obj.lang, ["en", "vi"], "en")
   }
 }
 
@@ -108,7 +254,7 @@ function pick(value, allowed, fallback) {
 function normalizeBrightnessPercent(value) {
   const number = Math.round(Number(value) / 10) * 10
   if (isNaN(number)) return 70
-  if (number < 10) return 10
+  if (number < 20) return 20
   if (number > 100) return 100
   return number
 }

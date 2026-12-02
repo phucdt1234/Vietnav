@@ -1,8 +1,8 @@
 {
   "package": "com.yvii.vietnav",
   "name": "VietNav",
-  "versionName": "1.0.7",
-  "versionCode": 8,
+  "versionName": "1.2.8",
+  "versionCode": 51,
   "minPlatformVersion": 1100,
   "icon": "/common/logo.png",
   "deviceTypeList": [
