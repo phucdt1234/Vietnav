@@ -1,0 +1,1575 @@
+<template>
+  <div class="nav-page" @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd">
+    <text class="clock">{{ currentTime }}</text>
+
+    <div class="turn-box" show="{{ !highContrast }}">
+      <img class="turn-img" src="{{ arrowSrc }}" />
+    </div>
+    <text class="distance" show="{{ !highContrast }}">{{ displayDistance }}</text>
+
+    <div class="then-pill" show="{{ fThen === 'y' }}">
+      <img class="then-arrow" src="{{ thenArrowSrc }}" />
+      <text class="then-text">{{ thenLabelText }}</text>
+    </div>
+    <text class="top-source" show="{{ fTopSource === 'y' }}">{{ sourceText }}</text>
+
+    <text class="street" show="{{ !highContrast }}">{{ street }}</text>
+
+    <div class="lanes-row" show="{{ fLanes === 'y' }}">
+      <div class="lane-slot" if="{{ laneCount > 0 }}">
+        <div class="lane-pill-rec" if="{{ laneRec0 }}">
+          <img class="lane-img" src="{{ laneSrc0 }}" />
+        </div>
+        <div class="lane-pill-dim" else>
+          <img class="lane-img-dim" src="{{ laneSrc0 }}" />
+        </div>
+      </div>
+      <div class="lane-slot" if="{{ laneCount > 1 }}">
+        <div class="lane-pill-rec" if="{{ laneRec1 }}">
+          <img class="lane-img" src="{{ laneSrc1 }}" />
+        </div>
+        <div class="lane-pill-dim" else>
+          <img class="lane-img-dim" src="{{ laneSrc1 }}" />
+        </div>
+      </div>
+      <div class="lane-slot" if="{{ laneCount > 2 }}">
+        <div class="lane-pill-rec" if="{{ laneRec2 }}">
+          <img class="lane-img" src="{{ laneSrc2 }}" />
+        </div>
+        <div class="lane-pill-dim" else>
+          <img class="lane-img-dim" src="{{ laneSrc2 }}" />
+        </div>
+      </div>
+      <div class="lane-slot" if="{{ laneCount > 3 }}">
+        <div class="lane-pill-rec" if="{{ laneRec3 }}">
+          <img class="lane-img" src="{{ laneSrc3 }}" />
+        </div>
+        <div class="lane-pill-dim" else>
+          <img class="lane-img-dim" src="{{ laneSrc3 }}" />
+        </div>
+      </div>
+      <div class="lane-slot" if="{{ laneCount > 4 }}">
+        <div class="lane-pill-rec" if="{{ laneRec4 }}">
+          <img class="lane-img" src="{{ laneSrc4 }}" />
+        </div>
+        <div class="lane-pill-dim" else>
+          <img class="lane-img-dim" src="{{ laneSrc4 }}" />
+        </div>
+      </div>
+    </div>
+
+    <div class="avg-pill" show="{{ fAvgPill === 'y' && !avgOver }}">
+      <text class="avg-pill-text">{{ avgPillText }}</text>
+    </div>
+    <div class="avg-pill-over" show="{{ fAvgPill === 'y' && avgOver }}">
+      <text class="avg-pill-text-over">{{ avgPillText }}</text>
+    </div>
+
+    <div class="gauge-alert" show="{{ fGaugeAlert === 'y' }}">
+      <img class="seg-tile-alert" src="{{ gaugeSrc }}" />
+      <text class="gauge-num-alert" show="{{ !over }}">{{ speedNum }}</text>
+      <text class="gauge-num-alert-over" show="{{ over }}">{{ speedNum }}</text>
+      <text class="gauge-unit-alert">km/h</text>
+    </div>
+
+    <div class="limit-alert" show="{{ fLimitAlert === 'y' }}">
+      <text class="limit-num" if="{{ !badgeThree }}">{{ badgeNum }}</text>
+      <text class="limit-num-3" else>{{ badgeNum }}</text>
+    </div>
+
+    <img class="cam-pin" show="{{ fCamAlert === 'y' }}" src="{{ camSrc }}" />
+    <text class="cam-dist" show="{{ fCamAlert === 'y' && camUrgency === 0 }}">{{ camMeters }}</text>
+    <text class="cam-dist-warn" show="{{ fCamAlert === 'y' && camUrgency === 1 }}">{{ camMeters }}</text>
+    <text class="cam-dist-urgent" show="{{ fCamAlert === 'y' && camUrgency === 2 }}">{{ camMeters }}</text>
+    <text class="cam-label" show="{{ fCamAlert === 'y' }}">{{ camLabel }}</text>
+
+    <div class="gauge-clean" show="{{ fGaugeClean === 'y' }}">
+      <img class="seg-tile-clean" src="{{ gaugeSrc }}" />
+      <text class="gauge-num-clean" show="{{ !over }}">{{ speedNum }}</text>
+      <text class="gauge-num-clean-over" show="{{ over }}">{{ speedNum }}</text>
+      <text class="gauge-unit-clean">km/h</text>
+    </div>
+
+    <div class="limit-clean" show="{{ fLimitClean === 'y' }}">
+      <text class="limit-num" if="{{ !badgeThree }}">{{ badgeNum }}</text>
+      <text class="limit-num-3" else>{{ badgeNum }}</text>
+    </div>
+
+    <div class="limit-solo" show="{{ fLimitSolo === 'y' }}">
+      <text class="limit-num" if="{{ !badgeThree }}">{{ badgeNum }}</text>
+      <text class="limit-num-3" else>{{ badgeNum }}</text>
+    </div>
+
+    <text class="eta" show="{{ fEta === 'y' }}">{{ etaText }}</text>
+    <text class="sub-line" show="{{ fSubPlain === 'y' }}">{{ footerSubText }}</text>
+    <text class="sub-line-avg" show="{{ fSubAvg === 'y' }}">{{ footerSubText }}</text>
+    <text class="sub-line-avg-over" show="{{ fSubAvgOver === 'y' }}">{{ footerSubText }}</text>
+
+    <div class="minimal-turn-box" show="{{ highContrast }}">
+      <img class="minimal-turn-img" src="{{ arrowSrc }}" />
+    </div>
+    <text class="distance-large" show="{{ highContrast }}">{{ displayDistance }}</text>
+    <text class="minimal-hint" show="{{ highContrast }}">{{ minimalHintText }}</text>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+import interconnect from "@system.interconnect"
+import app from "@system.app"
+import {
+  parseNavigationPayload,
+  normalizeLimit,
+  normalizeCam,
+  normalizeAvg,
+  iconForDirection,
+  pinForAlert,
+  formatMeters,
+  iconForLaneMask
+} from "../../common/utils"
+import {
+  loadSettings,
+  saveSettings,
+  normalizeSettings,
+  applyKeepScreenOn,
+  t
+} from "../../common/settings"
+import { createHapticController } from "../../common/haptics"
+
+let connect = null
+let clockTimer = null
+let haptics = null
+let lastPushedCfg = ""
+let skipNextShowLoad = false
+let lastActivityAt = Date.now()
+let cfgSyncedThisSession = false
+
+const GAUGE_MAX_FALLBACK = 140
+const OVER_MARGIN = 5
+const GAUGE_STEPS = 12
+const CAM_RETENTION_MS = 4000
+const CAM_LABEL_KEYS = {
+  speed: "camSpeed",
+  red: "camRed",
+  dist: "camDist",
+  police: "camPolice",
+  work: "camWork",
+  hole: "camHole",
+  crash: "camCrash",
+  close: "camClose",
+  jam: "camJam",
+  stop: "camStop",
+  lane: "camLane",
+  obj: "camObj",
+  flood: "camFlood",
+  slip: "camSlip",
+  rain: "camRain",
+  rail: "camRail",
+  toll: "camToll",
+  bump: "camBump",
+  school: "camSchool",
+  curve: "camCurve",
+  anim: "camAnim",
+  haz: "camHaz"
+}
+
+export default {
+  private: {
+    connected: false,
+    isFreeRoam: false,
+    direction: "UNKNOWN",
+    arrowSrc: "/common/arrows/straight.png",
+    distance: "--",
+    displayDistance: "--",
+    street: "Open companion app",
+    sourceText: "Interconnect",
+    etaText: "",
+    remText: "",
+    currentTime: "--:--",
+    thenTurn: "",
+    thenArrowSrc: "/common/arrows/straight.png",
+    thenLabelText: "THEN",
+    minimalHintText: "Double tap nav screen to exit minimal",
+    laneCount: 0,
+    laneSrc0: "/common/arrows/straight.png",
+    laneSrc1: "/common/arrows/straight.png",
+    laneSrc2: "/common/arrows/straight.png",
+    laneSrc3: "/common/arrows/straight.png",
+    laneSrc4: "/common/arrows/straight.png",
+    laneRec0: false,
+    laneRec1: false,
+    laneRec2: false,
+    laneRec3: false,
+    laneRec4: false,
+    avgOn: false,
+    avgSpeed: 0,
+    avgMeters: 0,
+    avgPct: -1,
+    avgOver: false,
+    avgPillText: "",
+    footerSubText: "Watch S4 Beta",
+    speedNum: "--",
+    over: false,
+    limitKmh: -1,
+    badgeNum: "--",
+    badgeThree: false,
+    gaugeSrc: "/common/seg/s/g0.png",
+    speedo: true,
+    speedoStyle: "smooth",
+    showLimit: true,
+    camLayout: "side",
+    camAlert: true,
+    camVib: true,
+    overVib: true,
+    lang: "en",
+    camSrc: "/common/pins/speed.png",
+    camMeters: "",
+    camMetersValue: -1,
+    camLabel: "",
+    camType: "",
+    camOn: false,
+    camUrgency: 0,
+    fThen: "n",
+    fTopSource: "y",
+    fLanes: "n",
+    fAvgPill: "n",
+    fGaugeAlert: "n",
+    fLimitAlert: "n",
+    fCamAlert: "n",
+    fGaugeClean: "y",
+    fLimitClean: "n",
+    fLimitSolo: "n",
+    fEta: "n",
+    fSubPlain: "y",
+    fSubAvg: "n",
+    fSubAvgOver: "n",
+    highContrast: false,
+    keepScreenOn: false,
+    screenMode: "system",
+    brightnessPercent: 70,
+    vibrationIntensity: "medium",
+    vibrationPattern: "smart",
+    refreshMode: "realtime",
+    navSource: "auto",
+    speedSource: "waze",
+    speedMode: "distance",
+    gpsProfile: "balanced",
+    speedProvider: "fused",
+    autoExitMinutes: 10,
+    touchStartX: 0,
+    touchStartY: 0,
+    touchEndX: 0,
+    touchEndY: 0,
+    isTouching: false,
+    lastTapAt: 0,
+    lastStep: -1,
+    lastOver: false,
+    lastStyle: "",
+    lastExactAt: 0,
+    lastCamAt: 0,
+    lastSpeedMeters: -1,
+    lastSpeedAt: 0,
+    lastSpeedRouteKey: "",
+    smoothedSpeed: -1,
+    speedSamples: []
+  },
+
+  setField(key, value) {
+    if (this[key] !== value) {
+      this[key] = value
+    }
+  },
+
+  onInit() {
+    skipNextShowLoad = true
+    lastActivityAt = Date.now()
+    cfgSyncedThisSession = false
+    haptics = createHapticController()
+    this.loadUserSettings()
+    this.startClock()
+    this.bindInterconnect()
+  },
+
+  onShow() {
+    if (skipNextShowLoad) {
+      skipNextShowLoad = false
+      return
+    }
+    this.loadUserSettings()
+    this.maybePushCfg()
+  },
+
+  onDestroy() {
+    if (haptics) haptics.cancel()
+    this.stopClock()
+    applyKeepScreenOn(false)
+    if (connect) {
+      try {
+        connect.close()
+      } catch (e) {
+        console.log("interconnect close " + e.message)
+      }
+      connect = null
+    }
+  },
+
+  routeDetail() {
+    router.push({
+      uri: "/pages/detail"
+    })
+  },
+
+  exitApp() {
+    if (haptics) haptics.cancel()
+    this.stopClock()
+    applyKeepScreenOn(false)
+    if (app && app.terminate) {
+      app.terminate()
+      return
+    }
+    router.back()
+  },
+
+  startClock() {
+    this.stopClock()
+    this.updateClock()
+    clockTimer = setInterval(() => {
+      this.updateClock()
+      this.checkAutoExit()
+    }, 15000)
+  },
+
+  stopClock() {
+    if (clockTimer) {
+      clearInterval(clockTimer)
+      clockTimer = null
+    }
+  },
+
+  updateClock() {
+    const now = new Date()
+    const h = now.getHours() < 10 ? "0" + now.getHours() : "" + now.getHours()
+    const m = now.getMinutes() < 10 ? "0" + now.getMinutes() : "" + now.getMinutes()
+    this.setField("currentTime", h + ":" + m)
+  },
+
+  checkAutoExit() {
+    if (!this.autoExitMinutes) return
+    if (Date.now() - lastActivityAt >= this.autoExitMinutes * 60 * 1000) {
+      this.exitApp()
+    }
+  },
+
+  applySettings(settings) {
+    this.setField("highContrast", settings.highContrast)
+    this.setField("keepScreenOn", settings.keepScreenOn)
+    this.setField("screenMode", settings.screenMode)
+    this.setField("brightnessPercent", settings.brightnessPercent)
+    this.setField("vibrationIntensity", settings.vibrationIntensity)
+    this.setField("vibrationPattern", settings.vibrationPattern)
+    this.setField("camVib", settings.camVib)
+    this.setField("overVib", settings.overVib)
+    this.setField("refreshMode", settings.refreshMode)
+    this.setField("navSource", settings.navSource)
+    this.setField("speedSource", settings.speedSource)
+    this.setField("speedMode", settings.speedMode)
+    this.setField("gpsProfile", settings.gpsProfile)
+    this.setField("speedProvider", settings.speedProvider)
+    this.setField("autoExitMinutes", settings.autoExitMinutes)
+    this.setField("speedo", settings.speedo)
+    this.setField("speedoStyle", settings.speedoStyle)
+    this.setField("showLimit", settings.showLimit)
+    this.setField("camLayout", settings.camLayout)
+    this.setField("camAlert", settings.camAlert)
+    this.setField("lang", settings.lang)
+    this.setField("thenLabelText", t(this.lang, "thenLabel"))
+    this.setField("minimalHintText", t(this.lang, "minimalHint"))
+    this.updateDisplayDistance()
+    applyKeepScreenOn(this.screenMode, this.brightnessPercent)
+    lastActivityAt = Date.now()
+  },
+
+  updateDisplayDistance() {
+    const hideDist = this.refreshMode === "changes" || (this.connected && this.distance === "--")
+    this.setField("displayDistance", hideDist ? "" : this.distance)
+  },
+
+  loadUserSettings() {
+    loadSettings((settings) => {
+      this.applySettings(settings)
+      this.refreshDerived()
+      this.renderGauge()
+    })
+  },
+
+  currentSettings() {
+    return normalizeSettings({
+      highContrast: this.highContrast,
+      keepScreenOn: this.keepScreenOn,
+      screenMode: this.screenMode,
+      brightnessPercent: this.brightnessPercent,
+      vibrationIntensity: this.vibrationIntensity,
+      vibrationPattern: this.vibrationPattern,
+      camVib: this.camVib,
+      overVib: this.overVib,
+      refreshMode: this.refreshMode,
+      navSource: this.navSource,
+      speedSource: this.speedSource,
+      speedMode: this.speedMode,
+      gpsProfile: this.gpsProfile,
+      speedProvider: this.speedProvider,
+      autoExitMinutes: this.autoExitMinutes,
+      speedo: this.speedo,
+      speedoStyle: this.speedoStyle,
+      showLimit: this.showLimit,
+      camLayout: this.camLayout,
+      camAlert: this.camAlert,
+      lang: this.lang
+    })
+  },
+
+  persistSettings() {
+    const next = this.currentSettings()
+    saveSettings(next)
+    return next
+  },
+
+  refreshDerived() {
+    const hc = this.highContrast
+    const camVisible = this.camOn && this.camAlert
+    const hasLanes = this.laneCount > 0
+    const showBadge = this.showLimit && this.limitKmh > 0 && !hc
+
+    this.setField("fThen", !hc && this.thenTurn !== "" ? "y" : "n")
+    this.setField("fTopSource", !hc && this.thenTurn === "" ? "y" : "n")
+    this.setField("fLanes", !hc && hasLanes ? "y" : "n")
+    this.setField("fAvgPill", !hc && this.avgOn && !hasLanes ? "y" : "n")
+
+    const speed = this.normalizeSpeed(this.speedNum)
+    const avgOver = this.avgOn && speed >= 0 && this.avgSpeed > 0 && speed > this.avgSpeed + OVER_MARGIN
+    this.setField("avgOver", avgOver)
+
+    if (this.avgOn) {
+      const avgLbl = t(this.lang, "avgZone")
+      const fullParts = [avgLbl + " " + this.avgSpeed + " km/h"]
+      if (this.avgMeters > 0) fullParts.push(formatMeters(this.avgMeters))
+      if (this.avgPct >= 0) fullParts.push(this.avgPct + "%")
+      this.setField("avgPillText", fullParts.join(" · "))
+    } else {
+      this.setField("avgPillText", "")
+    }
+
+    if (camVisible && this.camType) {
+      this.setField("camLabel", t(this.lang, CAM_LABEL_KEYS[this.camType] || "camHaz"))
+    }
+    if (this.camMetersValue >= 0 && this.camMetersValue <= 150) {
+      this.setField("camUrgency", 2)
+    } else if (this.camMetersValue > 150 && this.camMetersValue <= 300) {
+      this.setField("camUrgency", 1)
+    } else {
+      this.setField("camUrgency", 0)
+    }
+
+    const badgeText = this.limitKmh > 0 ? "" + Math.round(this.limitKmh) : "--"
+    this.setField("badgeNum", badgeText)
+    this.setField("badgeThree", badgeText.length >= 3)
+
+    this.setField("fGaugeAlert", !hc && this.speedo && camVisible ? "y" : "n")
+    this.setField("fLimitAlert", showBadge && camVisible ? "y" : "n")
+    this.setField("fCamAlert", !hc && camVisible ? "y" : "n")
+    this.setField("fGaugeClean", !hc && this.speedo && !camVisible ? "y" : "n")
+    this.setField("fLimitClean", showBadge && !camVisible && this.speedo ? "y" : "n")
+    this.setField("fLimitSolo", showBadge && !camVisible && !this.speedo ? "y" : "n")
+
+    this.setField("fEta", !hc && this.etaText !== "" ? "y" : "n")
+
+    const avgInFooter = !hc && this.avgOn && hasLanes
+    if (avgInFooter) {
+      const avgLbl = t(this.lang, "avgZone")
+      const compact = this.avgMeters > 0
+        ? avgLbl + " " + this.avgSpeed + " · " + formatMeters(this.avgMeters)
+        : avgLbl + " " + this.avgSpeed + " km/h"
+      this.setField("footerSubText", compact)
+      this.setField("fSubAvg", !avgOver ? "y" : "n")
+      this.setField("fSubAvgOver", avgOver ? "y" : "n")
+      this.setField("fSubPlain", "n")
+    } else if (!hc && this.isFreeRoam) {
+      this.setField("footerSubText", t(this.lang, "freeDrive"))
+      this.setField("fSubAvg", "n")
+      this.setField("fSubAvgOver", "n")
+      this.setField("fSubPlain", "y")
+    } else if (!hc && !this.connected) {
+      this.setField("footerSubText", t(this.lang, "betaTag"))
+      this.setField("fSubAvg", "n")
+      this.setField("fSubAvgOver", "n")
+      this.setField("fSubPlain", "y")
+    } else if (!hc && this.thenTurn !== "") {
+      this.setField("footerSubText", this.sourceText)
+      this.setField("fSubAvg", "n")
+      this.setField("fSubAvgOver", "n")
+      this.setField("fSubPlain", "y")
+    } else {
+      this.setField("fSubAvg", "n")
+      this.setField("fSubAvgOver", "n")
+      this.setField("fSubPlain", "n")
+    }
+  },
+
+  bindInterconnect() {
+    connect = interconnect.instance()
+
+    connect.onopen = () => {
+      cfgSyncedThisSession = false
+      this.setField("connected", true)
+      this.sendHandshake(0)
+    }
+
+    connect.onclose = () => {
+      cfgSyncedThisSession = false
+      this.setField("connected", false)
+      this.refreshDerived()
+    }
+
+    connect.onerror = () => {
+      this.setField("connected", false)
+      this.refreshDerived()
+    }
+
+    connect.onmessage = (data) => {
+      const raw = data && data.data !== undefined ? data.data : data
+      lastActivityAt = Date.now()
+      if (this.handleHandshake(raw)) return
+      if (this.handleSpeedPacket(raw)) return
+      if (this.handleCfg(raw)) return
+      try {
+        this.applyNavigation(raw)
+      } catch (e) {
+        console.log("navigation frame fail " + e.message)
+      }
+    }
+
+    connect.getReadyState({
+      success: (data) => {
+        this.setField("connected", data.status === 1)
+        this.refreshDerived()
+      },
+      fail: () => {
+        this.setField("connected", false)
+      }
+    })
+  },
+
+  sendHandshake(count) {
+    if (!connect) return
+    try {
+      connect.send({
+        data: {
+          tag: "__hs__",
+          count: count,
+          version: 4,
+          dev: "watchs4"
+        }
+      })
+    } catch (e) {
+      console.log("handshake exception " + e.message)
+    }
+  },
+
+  handleHandshake(raw) {
+    let obj = null
+    if (typeof raw === "object") {
+      obj = raw
+    } else {
+      const text = String(raw || "")
+      if (text.indexOf("__hs__") < 0) return false
+      try {
+        obj = JSON.parse(text)
+      } catch (e) {
+        return false
+      }
+    }
+
+    if (!obj || obj.tag !== "__hs__") return false
+
+    this.setField("connected", true)
+    const count = Number(obj.count || 0)
+    if (count === 0) {
+      this.sendHandshake(1)
+      if (!cfgSyncedThisSession) {
+        cfgSyncedThisSession = true
+        this.pushCfg(true)
+      }
+    }
+    return true
+  },
+
+  handleSpeedPacket(raw) {
+    let obj = null
+    if (typeof raw === "object") {
+      obj = raw
+    } else {
+      const text = String(raw || "")
+      if (text.indexOf("__speed__") < 0) return false
+      try {
+        obj = JSON.parse(text)
+      } catch (e) {
+        return false
+      }
+    }
+
+    if (!obj || obj.tag !== "__speed__") return false
+
+    this.setField("connected", true)
+    const nowMs = Date.now()
+    const cfg = this.currentSettings()
+
+    if (obj.limit !== undefined) {
+      const nextLimit = normalizeLimit(obj.limit)
+      if (nextLimit !== this.limitKmh) {
+        this.setField("limitKmh", nextLimit)
+      }
+    }
+    let hasCamField = false
+    let nextCam = null
+    if (obj.cam !== undefined) {
+      hasCamField = true
+      nextCam = normalizeCam(obj.cam)
+      this.applyCam(nextCam, !nextCam)
+    }
+    if (obj.avg !== undefined) {
+      this.applyAvg(normalizeAvg(obj.avg))
+    }
+    const exact = this.normalizeSpeed(obj.speed)
+    if (exact >= 0) {
+      this.lastExactAt = nowMs
+      this.setSpeedEstimate(exact)
+    }
+    this.refreshDerived()
+    this.renderGauge()
+    if (haptics) {
+      haptics.evaluateOverspeed(this.normalizeSpeed(this.speedNum), this.limitKmh, cfg, nowMs)
+      if (hasCamField) haptics.evaluateCamAlert(nextCam, cfg, nowMs)
+    }
+    return true
+  },
+
+  handleCfg(raw) {
+    let obj = null
+    if (typeof raw === "object") {
+      obj = raw
+    } else {
+      const text = String(raw || "")
+      if (text.indexOf("__cfg__") < 0) return false
+      try {
+        obj = JSON.parse(text)
+      } catch (e) {
+        return false
+      }
+    }
+
+    if (!obj || obj.tag !== "__cfg__" || !obj.cfg) return false
+
+    const merged = normalizeSettings(Object.assign(this.currentSettings(), obj.cfg))
+    saveSettings(merged)
+    this.applySettings(merged)
+    this.refreshDerived()
+    this.renderGauge()
+    return true
+  },
+
+  pushCfg(isInit) {
+    if (!connect) return
+    const cfg = this.currentSettings()
+    try {
+      connect.send({
+        data: {
+          tag: "__cfg__",
+          init: isInit === true,
+          cfg: cfg
+        }
+      })
+      lastPushedCfg = JSON.stringify(cfg)
+    } catch (e) {
+      console.log("cfg send exception " + e.message)
+    }
+  },
+
+  maybePushCfg() {
+    const snapshot = JSON.stringify(this.currentSettings())
+    if (snapshot !== lastPushedCfg) {
+      this.pushCfg(false)
+    }
+  },
+
+  onTouchStart(e) {
+    if (!e || !e.touches || !e.touches[0]) return
+    this.isTouching = true
+    this.touchStartX = e.touches[0].clientX
+    this.touchStartY = e.touches[0].clientY
+    this.touchEndX = this.touchStartX
+    this.touchEndY = this.touchStartY
+  },
+
+  onTouchMove(e) {
+    if (!this.isTouching || !e || !e.touches || !e.touches[0]) return
+    this.touchEndX = e.touches[0].clientX
+    this.touchEndY = e.touches[0].clientY
+  },
+
+  onTouchEnd() {
+    if (!this.isTouching) return
+    this.isTouching = false
+    const deltaX = this.touchEndX - this.touchStartX
+    const deltaY = this.touchEndY - this.touchStartY
+    if (Math.abs(deltaX) < 24 && Math.abs(deltaY) < 24) {
+      this.handleTap()
+      return
+    }
+    if (deltaX > 90 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      this.exitApp()
+    }
+  },
+
+  handleTap() {
+    const now = Date.now()
+    if (now - this.lastTapAt <= 450) {
+      if (this.highContrast) {
+        this.disableMinimalMode()
+      } else {
+        this.routeDetail()
+      }
+      this.lastTapAt = 0
+      return
+    }
+    this.lastTapAt = now
+  },
+
+  disableMinimalMode() {
+    this.highContrast = false
+    this.persistSettings()
+    this.pushCfg(false)
+    this.refreshDerived()
+    this.renderGauge()
+    if (haptics) haptics.runPulse("short", 1, 0)
+  },
+
+  hasExplicitEmptyCam(raw) {
+    if (!raw) return false
+    if (typeof raw === "object") {
+      return Object.prototype.hasOwnProperty.call(raw, "cam") && !raw.cam
+    }
+    const text = String(raw)
+    return text.indexOf("\"cam\":\"\"") >= 0 || text.indexOf("\"cam\":null") >= 0
+  },
+
+  applyNavigation(raw) {
+    const nav = parseNavigationPayload(raw)
+    if (!nav) {
+      const text = String(raw === undefined || raw === null ? "" : raw).trim()
+      if (!text || text.charAt(0) === "{") return
+      this.setField("connected", true)
+      this.setField("street", text.substring(0, 28))
+      return
+    }
+
+    this.setField("connected", true)
+    this.setField("direction", nav.direction)
+    this.setField("arrowSrc", iconForDirection(nav.direction))
+    this.setField("distance", nav.distance || "--")
+    this.updateDisplayDistance()
+    this.setField("street", nav.street || "")
+
+    const isFreeRoam = nav.distance === "--" && (!nav.eta || nav.eta === "--:--")
+    this.setField("isFreeRoam", isFreeRoam)
+    if (isFreeRoam) {
+      this.setField("remText", "")
+      this.setField("etaText", "")
+      this.setField("sourceText", nav.source || t(this.lang, "freeDrive"))
+    } else {
+      const rem = nav.rem || ""
+      this.setField("remText", rem)
+      this.setField("etaText", "ETA " + (nav.eta || "--:--") + (rem ? " · " + rem : ""))
+      this.setField("sourceText", nav.source || t(this.lang, "navigating"))
+    }
+
+    const thenDir = nav.thenTurn || ""
+    this.setField("thenTurn", thenDir)
+    if (thenDir) {
+      this.setField("thenArrowSrc", iconForDirection(thenDir))
+    }
+
+    this.applyLanes(nav.lanes)
+    this.applyAvg(nav.avg)
+    this.setField("limitKmh", nav.limit)
+
+    const forceClear = nav.direction === "ARRIVE" || this.hasExplicitEmptyCam(raw)
+    this.applyCam(nav.cam, forceClear)
+    this.updateSpeedEstimate(nav)
+    this.refreshDerived()
+
+    if (haptics) {
+      const cfg = this.currentSettings()
+      const nowMs = Date.now()
+      haptics.maybeVibrateTurn(nav, cfg)
+      haptics.evaluateOverspeed(this.normalizeSpeed(this.speedNum), this.limitKmh, cfg, nowMs)
+      haptics.evaluateCamAlert(nav.cam, cfg, nowMs)
+    }
+  },
+
+  applyLanes(lanes) {
+    const list = Array.isArray(lanes) ? lanes : []
+    const count = Math.min(5, list.length)
+    this.setField("laneCount", count)
+    for (let i = 0; i < 5; i++) {
+      if (i < count && list[i]) {
+        const lane = list[i]
+        const mask = lane.rec > 0 ? lane.rec : lane.dir
+        this.setField("laneSrc" + i, iconForLaneMask(mask))
+        this.setField("laneRec" + i, lane.rec > 0)
+      } else {
+        this.setField("laneRec" + i, false)
+      }
+    }
+  },
+
+  applyAvg(avg) {
+    if (avg && (avg.speed > 0 || avg.meters > 0)) {
+      this.setField("avgOn", true)
+      this.setField("avgSpeed", Math.round(avg.speed))
+      this.setField("avgMeters", avg.meters > 0 ? Math.round(avg.meters) : 0)
+      this.setField("avgPct", avg.pct >= 0 ? Math.round(avg.pct) : -1)
+    } else {
+      this.setField("avgOn", false)
+      this.setField("avgSpeed", 0)
+      this.setField("avgMeters", 0)
+      this.setField("avgPct", -1)
+    }
+  },
+
+  applyCam(cam, forceClear) {
+    const now = Date.now()
+    const retained = !cam && !forceClear && this.camOn && now - this.lastCamAt < CAM_RETENTION_MS
+    if (cam && this.camAlert) {
+      this.setField("camOn", true)
+      this.lastCamAt = now
+      this.setField("camMetersValue", cam.meters)
+      this.setField("camMeters", cam.meters + "m")
+      this.setField("camType", cam.type)
+      this.setField("camSrc", pinForAlert(cam.type))
+      this.setField("camLabel", t(this.lang, CAM_LABEL_KEYS[cam.type] || "camHaz"))
+    } else if (!retained) {
+      this.setField("camOn", false)
+      this.setField("camMetersValue", -1)
+      this.setField("camMeters", "")
+      this.setField("camLabel", "")
+      this.setField("camType", "")
+      this.lastCamAt = 0
+    } else {
+      this.setField("camMeters", this.camMetersValue + "m")
+      this.setField("camSrc", pinForAlert(this.camType))
+    }
+  },
+
+  renderGauge() {
+    if (!this.speedo) {
+      return
+    }
+    const speed = this.normalizeSpeed(this.speedNum)
+    const maxK = this.limitKmh > 0 ? this.limitKmh : GAUGE_MAX_FALLBACK
+    const over = this.limitKmh > 0 && speed >= 0 && speed > this.limitKmh + OVER_MARGIN
+    let step = 0
+    if (speed > 0) {
+      const frac = Math.min(1, speed / maxK)
+      step = Math.max(1, Math.round(frac * GAUGE_STEPS))
+    }
+    const style = this.speedoStyle === "tick" ? "k" : "s"
+    if (step === this.lastStep && over === this.lastOver && style === this.lastStyle) {
+      return
+    }
+    this.lastStep = step
+    this.lastOver = over
+    this.lastStyle = style
+    const prefix = over && step > 0 ? "o" : "g"
+    this.gaugeSrc = "/common/seg/" + style + "/" + prefix + step + ".png"
+    this.over = over
+  },
+
+  updateSpeedEstimate(nav) {
+    const exact = this.normalizeSpeed(nav.speed)
+    if (exact >= 0) {
+      this.lastExactAt = Date.now()
+      this.setSpeedEstimate(exact)
+      this.renderGauge()
+      return
+    }
+    if (Date.now() - this.lastExactAt < 45000) {
+      this.renderGauge()
+      return
+    }
+    if (this.speedMode === "gps") {
+      this.setSpeedEstimate(-1)
+      this.renderGauge()
+      return
+    }
+
+    const meters = this.distanceMeters(nav.distance)
+    const resolution = this.distanceResolution(nav.distance)
+    const now = Date.now()
+    const routeKey = String(nav.direction || "") + "|" + String(nav.street || "")
+    if (meters < 0 || routeKey !== this.lastSpeedRouteKey) {
+      this.resetSpeedEstimate(meters, now, routeKey)
+      return
+    }
+
+    if (this.lastSpeedMeters >= 0 && this.lastSpeedAt > 0) {
+      const deltaMeters = this.lastSpeedMeters - meters
+      const deltaSeconds = (now - this.lastSpeedAt) / 1000
+      if (meters >= this.lastSpeedMeters) {
+        this.resetSpeedEstimate(meters, now, routeKey)
+        return
+      }
+      const minSeconds = resolution >= 100 ? 10 : 4
+      const minDeltaMeters = resolution >= 100 ? resolution : 2
+      if (deltaMeters > 0 && (deltaSeconds < minSeconds || deltaMeters < minDeltaMeters)) {
+        return
+      }
+      if (deltaMeters > 0 && deltaSeconds <= 180) {
+        let speed = deltaMeters / deltaSeconds * 3.6
+        speed = this.stabilizeRawSpeed(speed, resolution)
+        if (speed >= 0 && speed <= 180) {
+          this.setSpeedEstimate(this.smoothSpeed(this.medianSpeed(speed), resolution))
+          this.lastSpeedMeters = meters
+          this.lastSpeedAt = now
+          this.lastSpeedRouteKey = routeKey
+          this.renderGauge()
+          return
+        }
+      }
+    }
+
+    if (this.lastSpeedAt > 0 && now - this.lastSpeedAt > 180000) {
+      this.resetSpeedEstimate(meters, now, routeKey)
+      return
+    }
+
+    if (this.lastSpeedMeters < 0) {
+      this.lastSpeedMeters = meters
+      this.lastSpeedAt = now
+      this.lastSpeedRouteKey = routeKey
+    }
+  },
+
+  resetSpeedEstimate(meters, now, routeKey) {
+    this.setSpeedEstimate(-1)
+    this.lastSpeedMeters = meters
+    this.lastSpeedAt = now
+    this.lastSpeedRouteKey = routeKey
+    this.smoothedSpeed = -1
+    this.speedSamples = []
+    this.renderGauge()
+  },
+
+  stabilizeRawSpeed(speed, resolution) {
+    if (resolution >= 100) {
+      if (this.smoothedSpeed < 0 && speed > 110) return 110
+      if (this.smoothedSpeed >= 0) {
+        const high = this.smoothedSpeed + 22
+        const low = Math.max(0, this.smoothedSpeed - 18)
+        if (speed > high) return high
+        if (speed < low) return low
+      }
+    }
+    return speed
+  },
+
+  medianSpeed(speed) {
+    if (!this.speedSamples || this.speedSamples.length === undefined) {
+      this.speedSamples = []
+    }
+    this.speedSamples.push(speed)
+    if (this.speedSamples.length > 5) {
+      this.speedSamples.shift()
+    }
+    const sorted = this.speedSamples.slice(0).sort((a, b) => a - b)
+    return sorted[Math.floor(sorted.length / 2)]
+  },
+
+  smoothSpeed(speed, resolution) {
+    if (this.smoothedSpeed < 0) {
+      this.smoothedSpeed = speed
+      return speed
+    }
+    const gap = Math.abs(speed - this.smoothedSpeed)
+    const alpha = resolution >= 100 ? 0.18 : gap > 35 ? 0.15 : 0.35
+    this.smoothedSpeed = this.smoothedSpeed + (speed - this.smoothedSpeed) * alpha
+    return this.smoothedSpeed
+  },
+
+  setSpeedEstimate(speed) {
+    const value = Math.round(Number(speed))
+    if (isNaN(value) || value < 0 || value > 180) {
+      this.setField("speedNum", "--")
+      return
+    }
+    this.setField("speedNum", "" + value)
+  },
+
+  normalizeSpeed(value) {
+    const text = String(value || "").toLowerCase()
+    const match = text.match(/(\d+[.,]?\d*)/)
+    if (!match) return -1
+    const speed = Math.round(Number(match[1].replace(",", ".")))
+    if (isNaN(speed) || speed < 0 || speed > 180) return -1
+    return speed
+  },
+
+  distanceMeters(value) {
+    const text = String(value || "").toLowerCase()
+    const match = text.match(/(\d+[.,]?\d*)\s*(km|m)/)
+    if (!match) return -1
+    const number = Number(match[1].replace(",", "."))
+    if (isNaN(number)) return -1
+    return match[2] === "km" ? Math.round(number * 1000) : Math.round(number)
+  },
+
+  distanceResolution(value) {
+    const text = String(value || "").toLowerCase()
+    const match = text.match(/(\d+)(?:[.,](\d+))?\s*(km|m)/)
+    if (!match) return 1
+    if (match[3] === "m") return 1
+    const decimals = match[2] ? match[2].length : 0
+    if (decimals <= 0) return 1000
+    if (decimals === 1) return 100
+    return 10
+  }
+}
+</script>
+
+<style src="../../common/style.css"></style>
+
+<style>
+.nav-page {
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+  color: #ffffff;
+}
+
+.clock {
+  position: absolute;
+  top: 20px;
+  left: 183px;
+  width: 100px;
+  height: 24px;
+  font-size: 20px;
+  color: #ffffff;
+  text-align: center;
+}
+
+.turn-box {
+  position: absolute;
+  left: 104px;
+  top: 56px;
+  width: 96px;
+  height: 96px;
+  align-items: center;
+  justify-content: center;
+}
+
+.turn-img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+
+.distance {
+  position: absolute;
+  left: 208px;
+  top: 56px;
+  width: 154px;
+  height: 54px;
+  font-size: 44px;
+  line-height: 52px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: left;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.then-pill {
+  position: absolute;
+  left: 208px;
+  top: 114px;
+  width: 152px;
+  height: 34px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 10px;
+  background-color: #162231;
+  border: 1px solid #2b425c;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.then-arrow {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.then-text {
+  margin-left: 6px;
+  width: 102px;
+  height: 22px;
+  font-size: 15px;
+  font-weight: bold;
+  color: #8fcbff;
+  text-align: left;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.top-source {
+  position: absolute;
+  left: 208px;
+  top: 120px;
+  width: 152px;
+  height: 24px;
+  font-size: 16px;
+  color: #9ab0c7;
+  text-align: left;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.street {
+  position: absolute;
+  left: 40px;
+  top: 156px;
+  width: 386px;
+  height: 50px;
+  font-size: 22px;
+  line-height: 24px;
+  color: #d7dde5;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+
+.lanes-row {
+  position: absolute;
+  left: 48px;
+  top: 212px;
+  width: 370px;
+  height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.lane-slot {
+  width: 52px;
+  height: 42px;
+  margin-left: 4px;
+  margin-right: 4px;
+}
+
+.lane-pill-rec {
+  width: 52px;
+  height: 42px;
+  border-radius: 10px;
+  background-color: #0e384d;
+  border: 2px solid #28d7ff;
+  align-items: center;
+  justify-content: center;
+}
+
+.lane-pill-dim {
+  width: 52px;
+  height: 42px;
+  border-radius: 10px;
+  background-color: #12171f;
+  border: 1px solid #2a3442;
+  align-items: center;
+  justify-content: center;
+}
+
+.lane-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.lane-img-dim {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  opacity: 0.35;
+}
+
+.avg-pill {
+  position: absolute;
+  left: 78px;
+  top: 214px;
+  width: 310px;
+  height: 38px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 19px;
+  background-color: #2b2108;
+  border: 2px solid #ffd34d;
+  align-items: center;
+  justify-content: center;
+}
+
+.avg-pill-over {
+  position: absolute;
+  left: 78px;
+  top: 214px;
+  width: 310px;
+  height: 38px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 19px;
+  background-color: #26090c;
+  border: 2px solid #ff5a5f;
+  align-items: center;
+  justify-content: center;
+}
+
+.avg-pill-text {
+  width: 286px;
+  height: 24px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #ffd34d;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.avg-pill-text-over {
+  width: 286px;
+  height: 24px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #ff787c;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.gauge-alert {
+  position: absolute;
+  left: 82px;
+  top: 268px;
+  width: 112px;
+  height: 112px;
+  border-radius: 56px;
+  background-color: #000000;
+}
+
+.seg-tile-alert {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 112px;
+  height: 112px;
+}
+
+.gauge-num-alert {
+  position: absolute;
+  left: 0px;
+  top: 30px;
+  width: 112px;
+  height: 40px;
+  font-size: 34px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+
+.gauge-num-alert-over {
+  position: absolute;
+  left: 0px;
+  top: 30px;
+  width: 112px;
+  height: 40px;
+  font-size: 34px;
+  font-weight: bold;
+  color: #ff5a5f;
+  text-align: center;
+}
+
+.gauge-unit-alert {
+  position: absolute;
+  left: 0px;
+  top: 70px;
+  width: 112px;
+  height: 18px;
+  font-size: 13px;
+  color: #aeb7c4;
+  text-align: center;
+}
+
+.limit-alert {
+  position: absolute;
+  left: 206px;
+  top: 296px;
+  width: 54px;
+  height: 54px;
+  border-radius: 27px;
+  background-color: #ffffff;
+  border: 5px solid #d8232a;
+  align-items: center;
+  justify-content: center;
+}
+
+.cam-pin {
+  position: absolute;
+  left: 293px;
+  top: 266px;
+  width: 66px;
+  height: 66px;
+  object-fit: contain;
+}
+
+.cam-dist {
+  position: absolute;
+  left: 274px;
+  top: 334px;
+  width: 104px;
+  height: 26px;
+  font-size: 23px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+
+.cam-dist-warn {
+  position: absolute;
+  left: 274px;
+  top: 334px;
+  width: 104px;
+  height: 26px;
+  font-size: 23px;
+  font-weight: bold;
+  color: #ffd34d;
+  text-align: center;
+}
+
+.cam-dist-urgent {
+  position: absolute;
+  left: 274px;
+  top: 334px;
+  width: 104px;
+  height: 26px;
+  font-size: 23px;
+  font-weight: bold;
+  color: #ff5a5f;
+  text-align: center;
+}
+
+.cam-label {
+  position: absolute;
+  left: 270px;
+  top: 360px;
+  width: 112px;
+  height: 22px;
+  font-size: 14px;
+  color: #cfd6e0;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.gauge-clean {
+  position: absolute;
+  left: 174px;
+  top: 266px;
+  width: 118px;
+  height: 118px;
+  border-radius: 59px;
+  background-color: #000000;
+}
+
+.seg-tile-clean {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 118px;
+  height: 118px;
+}
+
+.gauge-num-clean {
+  position: absolute;
+  left: 0px;
+  top: 32px;
+  width: 118px;
+  height: 42px;
+  font-size: 36px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+
+.gauge-num-clean-over {
+  position: absolute;
+  left: 0px;
+  top: 32px;
+  width: 118px;
+  height: 42px;
+  font-size: 36px;
+  font-weight: bold;
+  color: #ff5a5f;
+  text-align: center;
+}
+
+.gauge-unit-clean {
+  position: absolute;
+  left: 0px;
+  top: 74px;
+  width: 118px;
+  height: 18px;
+  font-size: 14px;
+  color: #aeb7c4;
+  text-align: center;
+}
+
+.limit-clean {
+  position: absolute;
+  left: 304px;
+  top: 296px;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background-color: #ffffff;
+  border: 5px solid #d8232a;
+  align-items: center;
+  justify-content: center;
+}
+
+.limit-solo {
+  position: absolute;
+  left: 205px;
+  top: 296px;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background-color: #ffffff;
+  border: 5px solid #d8232a;
+  align-items: center;
+  justify-content: center;
+}
+
+.limit-num {
+  font-size: 23px;
+  font-weight: bold;
+  color: #101418;
+  text-align: center;
+}
+
+.limit-num-3 {
+  font-size: 19px;
+  font-weight: bold;
+  color: #101418;
+  text-align: center;
+}
+
+.eta {
+  position: absolute;
+  left: 118px;
+  top: 392px;
+  width: 230px;
+  height: 24px;
+  font-size: 18px;
+  color: #aeb7c4;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.sub-line {
+  position: absolute;
+  left: 153px;
+  top: 416px;
+  width: 160px;
+  height: 20px;
+  font-size: 14px;
+  color: #8c98a8;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.sub-line-avg {
+  position: absolute;
+  left: 153px;
+  top: 416px;
+  width: 160px;
+  height: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffd34d;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.sub-line-avg-over {
+  position: absolute;
+  left: 153px;
+  top: 416px;
+  width: 160px;
+  height: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #ff5a5f;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.minimal-turn-box {
+  position: absolute;
+  left: 163px;
+  top: 96px;
+  width: 140px;
+  height: 140px;
+  align-items: center;
+  justify-content: center;
+}
+
+.minimal-turn-img {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+}
+
+.distance-large {
+  position: absolute;
+  left: 53px;
+  top: 256px;
+  width: 360px;
+  height: 76px;
+  font-size: 64px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+
+.minimal-hint {
+  position: absolute;
+  left: 103px;
+  top: 356px;
+  width: 260px;
+  height: 42px;
+  font-size: 14px;
+  line-height: 19px;
+  color: #8c98a8;
+  text-align: center;
+  lines: 2;
+}
+</style>

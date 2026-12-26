@@ -12,6 +12,8 @@
     <text class="distance-large" show="{{ highContrast }}">{{ displayDistance }}</text>
     <text class="street" show="{{ fStreet === 'y' }}">{{ street }}</text>
     <text class="hint" show="{{ fHint === 'y' }}">{{ sourceText }}</text>
+    <text class="avg-hint" show="{{ fAvgHint === 'y' && !avgOver }}">{{ avgHintText }}</text>
+    <text class="avg-hint-over" show="{{ fAvgHint === 'y' && avgOver }}">{{ avgHintText }}</text>
     <text class="cam-hint" show="{{ fCamHint === 'y' && camUrgency === 0 }}">{{ camHintText }}</text>
     <text class="cam-hint-warn" show="{{ fCamHint === 'y' && camUrgency === 1 }}">{{ camHintText }}</text>
     <text class="cam-hint-urgent" show="{{ fCamHint === 'y' && camUrgency === 2 }}">{{ camHintText }}</text>
@@ -69,12 +71,13 @@
 <script>
 import router from "@system.router"
 import interconnect from "@system.interconnect"
-import vibrator from "@system.vibrator"
 import app from "@system.app"
 import {
   parseNavigationPayload,
   normalizeLimit,
   normalizeCam,
+  normalizeAvg,
+  formatMeters,
   iconForDirection,
   pinForAlert
 } from "../../common/utils"
@@ -85,10 +88,11 @@ import {
   applyKeepScreenOn,
   t
 } from "../../common/settings"
+import { createHapticController } from "../../common/haptics"
 
 let connect = null
 let clockTimer = null
-let pulseTimers = []
+let haptics = null
 let lastPushedCfg = ""
 let skipNextShowLoad = false
 let lastActivityAt = Date.now()
@@ -144,6 +148,8 @@ export default {
     showLimit: true,
     camLayout: "side",
     camAlert: true,
+    camVib: true,
+    overVib: true,
     lang: "en",
     camSrc: "/common/pins/speed.png",
     camMeters: "",
@@ -153,12 +159,18 @@ export default {
     camOn: false,
     camUrgency: 0,
     camHintText: "",
+    avgOn: false,
+    avgSpeed: -1,
+    avgMeters: -1,
+    avgOver: false,
+    avgHintText: "",
     bgauge: "n",
     bgaugeside: "n",
     bgaugetop: "n",
     bcorner: "n",
     fStreet: "y",
     fHint: "y",
+    fAvgHint: "n",
     fCamHint: "n",
     fCamTop: "n",
     fCamSide: "n",
@@ -186,13 +198,11 @@ export default {
     isTouching: false,
     lastTapAt: 0,
     lastMessageAt: 0,
-    lastHapticKey: "",
     lastStep: -1,
     lastOver: false,
     lastStyle: "",
     lastExactAt: 0,
     lastCamAt: 0,
-    lastVibratedAt: 0,
     lastSpeedMeters: -1,
     lastSpeedAt: 0,
     lastSpeedRouteKey: "",
@@ -210,6 +220,7 @@ export default {
     skipNextShowLoad = true
     lastActivityAt = Date.now()
     cfgSyncedThisSession = false
+    haptics = createHapticController()
     this.loadUserSettings()
     this.startClock()
     this.bindInterconnect()
@@ -225,7 +236,7 @@ export default {
   },
 
   onDestroy() {
-    this.cancelPulseTimers()
+    if (haptics) haptics.cancel()
     this.stopClock()
     applyKeepScreenOn(false)
     if (connect) {
@@ -245,7 +256,7 @@ export default {
   },
 
   exitApp() {
-    this.cancelPulseTimers()
+    if (haptics) haptics.cancel()
     this.stopClock()
     applyKeepScreenOn(false)
     if (app && app.terminate) {
@@ -304,6 +315,8 @@ export default {
     this.setField("showLimit", settings.showLimit)
     this.setField("camLayout", settings.camLayout)
     this.setField("camAlert", settings.camAlert)
+    this.setField("camVib", settings.camVib)
+    this.setField("overVib", settings.overVib)
     this.setField("lang", settings.lang)
     this.setField("displayDistance", this.refreshMode === "changes" || this.distance === "--" ? "" : this.distance)
     applyKeepScreenOn(this.screenMode, this.brightnessPercent)
@@ -338,6 +351,8 @@ export default {
       showLimit: this.showLimit,
       camLayout: this.camLayout,
       camAlert: this.camAlert,
+      camVib: this.camVib,
+      overVib: this.overVib,
       lang: this.lang
     })
   },
@@ -353,13 +368,29 @@ export default {
     const showCamHint = camVisible && this.camLayout === "hint"
     const showCamSide = camVisible && this.camLayout === "side"
     const showCamTop = camVisible && this.camLayout === "top"
+    const showAvgHint = this.avgOn && !showCamHint
 
     this.setField("fStreet", !this.highContrast ? "y" : "n")
     this.setField("fEta", !this.highContrast && this.etaText !== "" ? "y" : "n")
-    this.setField("fHint", !this.highContrast && !showCamHint ? "y" : "n")
+    this.setField("fHint", !this.highContrast && !showCamHint && !showAvgHint ? "y" : "n")
+    this.setField("fAvgHint", !this.highContrast && showAvgHint ? "y" : "n")
     this.setField("fCamHint", !this.highContrast && showCamHint ? "y" : "n")
     this.setField("fCamSide", !this.highContrast && showCamSide ? "y" : "n")
     this.setField("fCamTop", !this.highContrast && showCamTop ? "y" : "n")
+
+    if (this.avgOn) {
+      const avgLabel = t(this.lang, "avgZone")
+      const distText = this.avgMeters >= 0 ? " · " + formatMeters(this.avgMeters) : ""
+      const text = this.avgSpeed > 0
+        ? avgLabel + " " + this.avgSpeed + distText
+        : avgLabel + distText
+      this.setField("avgHintText", text)
+      const currentSpeed = this.normalizeSpeed(this.speedNum)
+      this.setField("avgOver", this.avgSpeed > 0 && currentSpeed >= 0 && currentSpeed > this.avgSpeed + OVER_MARGIN)
+    } else {
+      this.setField("avgHintText", "")
+      this.setField("avgOver", false)
+    }
 
     if (camVisible && this.camType) {
       this.setField("camLabel", t(this.lang, CAM_LABEL_KEYS[this.camType] || "camHaz"))
@@ -434,7 +465,8 @@ export default {
         data: {
           tag: "__hs__",
           count: count,
-          version: 3
+          version: 4,
+          dev: "band10"
         }
       })
     } catch (e) {
@@ -495,8 +527,15 @@ export default {
         needRefresh = true
       }
     }
+    if (obj.avg !== undefined) {
+      this.applyAvg(normalizeAvg(obj.avg))
+      needRefresh = true
+    }
+    let hasCamField = false
+    let nextCam = null
     if (obj.cam !== undefined) {
-      const nextCam = normalizeCam(obj.cam)
+      hasCamField = true
+      nextCam = normalizeCam(obj.cam)
       this.applyCam(nextCam, !nextCam)
       needRefresh = false
     }
@@ -509,6 +548,15 @@ export default {
       this.refreshDerived()
     }
     this.renderGauge()
+    const now = Date.now()
+    const settings = this.currentSettings()
+    if (haptics) {
+      if (hasCamField) {
+        haptics.evaluateCamAlert(nextCam, settings, now)
+      }
+      const evalSpeed = exact >= 0 ? exact : this.normalizeSpeed(this.speedNum)
+      haptics.evaluateOverspeed(evalSpeed, this.limitKmh, settings, now)
+    }
     return true
   },
 
@@ -609,7 +657,7 @@ export default {
     this.pushCfg(false)
     this.refreshDerived()
     this.renderGauge()
-    this.runPulse("short", 1, 0)
+    if (haptics) haptics.runPulse("short", 1, 0)
   },
 
   applyNavigation(raw) {
@@ -633,14 +681,35 @@ export default {
       this.setField("etaText", "")
       this.setField("sourceText", nav.source ? nav.source + " · " + t(this.lang, "freeDrive") : t(this.lang, "freeDrive"))
     } else {
-      this.setField("etaText", "ETA " + (nav.eta || "--:--"))
+      const etaVal = nav.eta || "--:--"
+      this.setField("etaText", "ETA " + etaVal + (nav.rem ? " · " + nav.rem : ""))
       this.setField("sourceText", nav.source || t(this.lang, "navigating"))
     }
     this.setField("limitKmh", nav.limit)
     const forceClear = nav.direction === "ARRIVE"
+    this.applyAvg(forceClear ? null : nav.avg)
     this.applyCam(nav.cam, forceClear)
     this.updateSpeedEstimate(nav)
-    this.maybeVibrate(nav)
+    const now = Date.now()
+    const settings = this.currentSettings()
+    if (haptics) {
+      haptics.maybeVibrateTurn(nav, settings)
+      haptics.evaluateCamAlert(nav.cam, settings, now)
+      haptics.evaluateOverspeed(this.normalizeSpeed(this.speedNum), this.limitKmh, settings, now)
+    }
+  },
+
+  applyAvg(avg) {
+    if (avg && (avg.speed > 0 || avg.meters >= 0)) {
+      this.setField("avgOn", true)
+      this.setField("avgSpeed", avg.speed)
+      this.setField("avgMeters", avg.meters)
+    } else {
+      this.setField("avgOn", false)
+      this.setField("avgSpeed", -1)
+      this.setField("avgMeters", -1)
+      this.setField("avgOver", false)
+    }
   },
 
   applyCam(cam, forceClear) {
@@ -808,9 +877,13 @@ export default {
     const value = Math.round(Number(speed))
     if (isNaN(value) || value < 0 || value > 180) {
       this.setField("speedNum", "--")
+      if (this.avgOn) this.setField("avgOver", false)
       return
     }
     this.setField("speedNum", "" + value)
+    if (this.avgOn) {
+      this.setField("avgOver", this.avgSpeed > 0 && value > this.avgSpeed + OVER_MARGIN)
+    }
   },
 
   normalizeSpeed(value) {
@@ -820,39 +893,6 @@ export default {
     const speed = Math.round(Number(match[1].replace(",", ".")))
     if (isNaN(speed) || speed < 0 || speed > 180) return -1
     return speed
-  },
-
-  maybeVibrate(nav) {
-    if (this.vibrationPattern === "off") return
-    const nowMs = Date.now()
-    if (nowMs - this.lastVibratedAt < 1500) return
-    const meters = this.distanceMeters(nav.distance)
-    const hapticBucket = this.smartHapticBucket(meters)
-    const hapticKey = this.vibrationPattern === "smart" && hapticBucket
-      ? String(nav.direction || "") + "|" + String(nav.street || "") + "|" + hapticBucket
-      : String(nav.direction || "") + "|" + String(nav.street || "")
-    if (hapticKey === this.lastHapticKey) return
-    this.lastHapticKey = hapticKey
-    this.lastVibratedAt = nowMs
-
-    const pattern = this.resolveVibrationPattern(nav)
-    this.runVibrationPattern(pattern, meters)
-  },
-
-  resolveVibrationPattern(nav) {
-    if (this.vibrationPattern === "off") return "none"
-    if (this.vibrationPattern !== "smart") return this.vibrationPattern
-    const meters = this.distanceMeters(nav.distance)
-    if (meters >= 0) return "smart"
-    return "none"
-  },
-
-  smartHapticBucket(meters) {
-    if (meters <= 0) return ""
-    if (meters <= 70) return "close"
-    if (meters <= 150) return "near"
-    if (meters <= 300) return "mid"
-    return "far"
   },
 
   distanceMeters(value) {
@@ -873,87 +913,6 @@ export default {
     if (decimals <= 0) return 1000
     if (decimals === 1) return 100
     return 10
-  },
-
-  runVibrationPattern(pattern, meters) {
-    const profile = this.resolveHapticProfile(pattern, meters)
-    this.runPulse(profile.mode, profile.repeat, profile.delay)
-  },
-
-  resolveHapticProfile(pattern, meters) {
-    if (pattern === "none") {
-      return { mode: "short", repeat: 0, delay: 0 }
-    }
-    if (pattern === "smart") {
-      return this.resolveSmartApproachProfile(meters)
-    }
-
-    const base = {
-      strong: { mode: "long", repeat: 3, delay: 260 },
-      medium: { mode: "long", repeat: 1, delay: 0 },
-      light: { mode: "short", repeat: 1, delay: 0 }
-    }[this.vibrationIntensity] || { mode: "long", repeat: 1, delay: 0 }
-
-    if (pattern === "double") {
-      base.repeat = Math.max(base.repeat, this.vibrationIntensity === "strong" ? 3 : 2)
-      base.delay = 260
-    }
-    if (pattern === "long") {
-      base.mode = "long"
-      base.repeat = Math.max(base.repeat, this.vibrationIntensity === "strong" ? 3 : 1)
-      base.delay = base.repeat > 1 ? 260 : 0
-    }
-    return base
-  },
-
-  resolveSmartApproachProfile(meters) {
-    if (meters < 0 || meters <= 5) {
-      return { mode: "short", repeat: 0, delay: 0 }
-    }
-    if (meters <= 70) {
-      return {
-        mode: "long",
-        repeat: this.vibrationIntensity === "light" ? 2 : 3,
-        delay: 220
-      }
-    }
-    if (meters <= 150) {
-      return {
-        mode: "short",
-        repeat: 2,
-        delay: 220
-      }
-    }
-    if (meters <= 300) {
-      return {
-        mode: "short",
-        repeat: this.vibrationIntensity === "strong" ? 2 : 1,
-        delay: 240
-      }
-    }
-    return { mode: "short", repeat: 1, delay: 0 }
-  },
-
-  cancelPulseTimers() {
-    for (let i = 0; i < pulseTimers.length; i++) {
-      clearTimeout(pulseTimers[i])
-    }
-    pulseTimers = []
-  },
-
-  runPulse(mode, repeat, delay) {
-    this.cancelPulseTimers()
-    for (let i = 0; i < repeat; i++) {
-      const id = setTimeout(() => {
-        vibrator.vibrate({
-          mode,
-          fail: (data, code) => {
-            console.log("vibrate fail " + code)
-          }
-        })
-      }, i * delay)
-      pulseTimers.push(id)
-    }
   }
 }
 </script>
@@ -1055,6 +1014,30 @@ export default {
   color: #7f8a99;
 }
 
+.avg-hint {
+  position: absolute;
+  left: 0px;
+  top: 155px;
+  width: 106px;
+  height: 11px;
+  font-size: 8px;
+  font-weight: bold;
+  text-align: center;
+  color: #ffd34d;
+}
+
+.avg-hint-over {
+  position: absolute;
+  left: 0px;
+  top: 155px;
+  width: 106px;
+  height: 11px;
+  font-size: 8px;
+  font-weight: bold;
+  text-align: center;
+  color: #ff5a5f;
+}
+
 .cam-hint {
   position: absolute;
   left: 0px;
@@ -1090,9 +1073,9 @@ export default {
 
 .eta {
   position: absolute;
-  left: 5px;
+  left: 2px;
   top: 165px;
-  width: 96px;
+  width: 102px;
   height: 11px;
   font-size: 8px;
   text-align: center;

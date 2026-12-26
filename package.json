@@ -9,6 +9,12 @@
     "start": "aiot start --watch",
     "build": "aiot build",
     "release": "aiot release",
+    "build:band10": "node scripts/build-target.js band10 debug",
+    "release:band10": "node scripts/build-target.js band10 release",
+    "build:watchs4": "node scripts/build-target.js watchs4 debug",
+    "release:watchs4": "node scripts/build-target.js watchs4 release",
+    "build:all": "npm run build:band10 && npm run build:watchs4",
+    "release:all": "npm run release:band10 && npm run release:watchs4",
     "lint": "eslint --format codeframe --fix --ext .ux,.js src/"
   },
   "lint-staged": {

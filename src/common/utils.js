@@ -54,9 +54,43 @@ const ALERT_TYPES = [
   "haz"
 ]
 
+const LANE_BIT_ICONS = [
+  [1, "/common/arrows/straight.png"],
+  [2, "/common/arrows/turn_slight_left.png"],
+  [4, "/common/arrows/turn_left.png"],
+  [8, "/common/arrows/turn_sharp_left_v2.png"],
+  [16, "/common/arrows/turn_slight_right.png"],
+  [32, "/common/arrows/turn_right.png"],
+  [64, "/common/arrows/turn_sharp_right_v2.png"],
+  [128, "/common/arrows/u_turn_left.png"]
+]
+
 export function iconForDirection(direction) {
   const key = String(direction || "UNKNOWN").toUpperCase()
   return ICONS[key] || ICONS.UNKNOWN
+}
+
+export function iconForLaneMask(mask) {
+  const bits = Number(mask) | 0
+  if (bits > 0) {
+    for (let i = 0; i < LANE_BIT_ICONS.length; i++) {
+      if ((bits & LANE_BIT_ICONS[i][0]) !== 0) {
+        return LANE_BIT_ICONS[i][1]
+      }
+    }
+  }
+  return "/common/arrows/straight.png"
+}
+
+export function formatMeters(meters) {
+  const m = Math.round(Number(meters))
+  if (isNaN(m) || m < 0) return "--"
+  if (m < 1000) return m + "m"
+  const tenths = Math.round(m / 100)
+  if (tenths >= 100 || tenths % 10 === 0) {
+    return Math.round(tenths / 10) + "km"
+  }
+  return (tenths / 10).toFixed(1) + "km"
 }
 
 export function pinForAlert(type) {
@@ -112,6 +146,9 @@ function normalizeObject(input) {
   const direction = normalizeDirection(
     input.direction || input.dir || input.turn || input.action
   )
+  const rawThen = input.then !== undefined && input.then !== null ? input.then : input.thenTurn
+  const normalizedThen = rawThen ? normalizeDirection(rawThen) : ""
+  const thenTurn = normalizedThen && normalizedThen !== "UNKNOWN" ? normalizedThen : ""
   const rawSpeed = input.speed !== undefined && input.speed !== null && input.speed !== ""
     ? input.speed
     : input.speedKmh !== undefined && input.speedKmh !== null && input.speedKmh !== ""
@@ -123,11 +160,66 @@ function normalizeObject(input) {
     street: trimText(input.street || input.road || input.name || input.title || "", 28),
     source: trimText(input.source || input.app || "Navigating", 18),
     eta: trimText(input.eta || input.arrival || input.arrive || "--:--", 12),
+    rem: trimText(input.rem || input.remaining || "", 10),
+    thenTurn,
+    lanes: normalizeLanes(input.lanes),
+    avg: normalizeAvg(input.avg),
     speed: trimText(rawSpeed !== undefined && rawSpeed !== null && rawSpeed !== "" ? rawSpeed : "--", 8),
     limit: normalizeLimit(input.limit || input.speedLimit),
     over: input.over === "1" || input.over === 1 || input.over === true,
     cam: normalizeCam(input.cam)
   }
+}
+
+export function normalizeLanes(value) {
+  if (!value) return []
+  const out = []
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length && out.length < 5; i++) {
+      const item = value[i]
+      if (!item || typeof item !== "object") continue
+      const dir = Math.round(Number(item.dir !== undefined ? item.dir : item.directions))
+      const recRaw = Math.round(Number(item.rec !== undefined ? item.rec : item.recommended))
+      if (!isNaN(dir) && dir > 0) {
+        out.push({ dir, rec: !isNaN(recRaw) && recRaw > 0 ? recRaw : 0 })
+      }
+    }
+    return out
+  }
+  const entries = String(value).trim().split(",")
+  for (let i = 0; i < entries.length && out.length < 5; i++) {
+    const token = entries[i].trim()
+    if (!token) continue
+    const parts = token.split(":")
+    const dir = Math.round(Number(parts[0]))
+    const recRaw = parts.length > 1 ? Math.round(Number(parts[1])) : 0
+    if (!isNaN(dir) && dir > 0) {
+      out.push({ dir, rec: !isNaN(recRaw) && recRaw > 0 ? recRaw : 0 })
+    }
+  }
+  return out
+}
+
+export function normalizeAvg(value) {
+  if (!value) return null
+  if (typeof value === "object") {
+    const speed = Math.round(Number(value.speed))
+    const meters = Math.round(Number(value.meters))
+    const pctRaw = value.pct !== undefined ? Math.round(Number(value.pct)) : 0
+    if (isNaN(speed) || isNaN(meters) || isNaN(pctRaw)) return null
+    if (speed < 0 || meters < 0 || (speed === 0 && meters === 0)) return null
+    const pct = pctRaw < 0 ? 0 : pctRaw > 100 ? 100 : pctRaw
+    return { speed, meters, pct }
+  }
+  const parts = String(value).trim().split(":")
+  if (parts.length < 2) return null
+  const speed = Math.round(Number(parts[0]))
+  const meters = Math.round(Number(parts[1]))
+  const pctRaw = parts.length > 2 && parts[2] !== "" ? Math.round(Number(parts[2])) : 0
+  if (isNaN(speed) || isNaN(meters) || isNaN(pctRaw)) return null
+  if (speed < 0 || meters < 0 || (speed === 0 && meters === 0)) return null
+  const pct = pctRaw < 0 ? 0 : pctRaw > 100 ? 100 : pctRaw
+  return { speed, meters, pct }
 }
 
 export function normalizeLimit(value) {

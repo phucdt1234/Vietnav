@@ -1,7 +1,7 @@
 import storage from "@system.storage"
 import brightness from "@system.brightness"
 
-export const APP_VERSION = "1.2.8"
+export const APP_VERSION = "1.3.0"
 
 export const DEFAULT_SETTINGS = {
   highContrast: false,
@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS = {
   showLimit: true,
   camLayout: "side",
   camAlert: true,
+  camVib: true,
+  overVib: true,
   lang: "en"
 }
 
@@ -43,7 +45,13 @@ export const STR = {
     bright: "Brightness",
     strength: "Strength",
     pattern: "Pattern",
+    camVib: "Camera haptic",
+    overVib: "Overspeed haptic",
     testhaptic: "Test haptic",
+    avgZone: "AVG",
+    thenLabel: "THEN",
+    remLabel: "REM",
+    betaTag: "Watch S4 Beta",
     navSource: "Nav source",
     navAuto: "Auto",
     navWaze: "Waze",
@@ -99,7 +107,13 @@ export const STR = {
     bright: "Độ sáng",
     strength: "Cường độ",
     pattern: "Kiểu rung",
+    camVib: "Rung cảnh báo",
+    overVib: "Rung quá tốc độ",
     testhaptic: "Thử rung",
+    avgZone: "TB",
+    thenLabel: "SAU ĐÓ",
+    remLabel: "CÒN",
+    betaTag: "Watch S4 Beta",
     navSource: "Nguồn dẫn đường",
     navAuto: "Tự động",
     navWaze: "Waze",
@@ -242,6 +256,8 @@ export function normalizeSettings(value) {
     showLimit: obj.showLimit !== false && obj.showLimit !== "false",
     camLayout: pick(obj.camLayout, ["side", "top", "hint"], "side"),
     camAlert: obj.camAlert !== false && obj.camAlert !== "false",
+    camVib: obj.camVib !== false && obj.camVib !== "false",
+    overVib: obj.overVib !== false && obj.overVib !== "false",
     lang: pick(obj.lang, ["en", "vi"], "en")
   }
 }

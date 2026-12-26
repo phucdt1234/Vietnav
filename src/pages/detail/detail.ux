@@ -120,6 +120,18 @@
           <text class="card-val">{{ vPattern }}</text>
         </div>
       </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="toggleCamVib">
+          <text class="card-lbl">{{ lCamVib }}</text>
+          <text class="card-val">{{ vCamVib }}</text>
+        </div>
+      </list-item>
+      <list-item type="card" class="card-item">
+        <div class="card" onclick="toggleOverVib">
+          <text class="card-lbl">{{ lOverVib }}</text>
+          <text class="card-val">{{ vOverVib }}</text>
+        </div>
+      </list-item>
 
       <list-item type="hdr" class="hdr-item">
         <text class="group-hdr">{{ gLang }}</text>
@@ -157,7 +169,7 @@ const AUTO_EXIT_STEPS = [0, 5, 10, 20]
 export default {
   private: {
     settings: null,
-    strBackTitle: "‹ Back · v1.2.8",
+    strBackTitle: "‹ Back · v1.3.0",
     strBackBottom: "Back",
     gDisplay: "DISPLAY",
     gHaptic: "HAPTIC",
@@ -183,6 +195,10 @@ export default {
     vStrength: "medium",
     lPattern: "Pattern",
     vPattern: "smart",
+    lCamVib: "Camera haptic",
+    vCamVib: "ON",
+    lOverVib: "Overspeed haptic",
+    vOverVib: "ON",
     lNavSource: "Nav source",
     vNavSource: "Auto",
     lSpeedSource: "Speed source",
@@ -267,6 +283,10 @@ export default {
     this.vStrength = s.vibrationIntensity
     this.lPattern = t(s.lang, "pattern")
     this.vPattern = s.vibrationPattern
+    this.lCamVib = t(s.lang, "camVib")
+    this.vCamVib = s.camVib ? on : off
+    this.lOverVib = t(s.lang, "overVib")
+    this.vOverVib = s.overVib ? on : off
 
     this.lLang = t(s.lang, "lang")
     this.vLang = vi ? "Tiếng Việt" : "English"
@@ -342,6 +362,20 @@ export default {
     const list = ["smart", "long", "double", "off"]
     this.settings.vibrationPattern = list[(list.indexOf(this.settings.vibrationPattern) + 1) % list.length]
     this.runHaptic()
+    this.commit()
+  },
+
+  toggleCamVib() {
+    if (!this.settings) return
+    this.settings.camVib = !this.settings.camVib
+    if (this.settings.camVib) this.runHaptic()
+    this.commit()
+  },
+
+  toggleOverVib() {
+    if (!this.settings) return
+    this.settings.overVib = !this.settings.overVib
+    if (this.settings.overVib) this.runHaptic()
     this.commit()
   },
 

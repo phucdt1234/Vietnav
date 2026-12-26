@@ -1,0 +1,100 @@
+name: Build & Draft Release RPK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Ensure debug signing certificates
+        shell: bash
+        run: |
+          if [ ! -f sign/debug/certificate.pem ] || [ ! -f sign/debug/private.pem ]; then
+            mkdir -p sign/debug
+            openssl req -newkey rsa:2048 -nodes \
+              -keyout sign/debug/private.pem \
+              -x509 -days 365 \
+              -out sign/debug/certificate.pem \
+              -subj "/CN=VietNav Debug/O=VietNav/C=VN"
+          fi
+
+      - name: Build debug RPK packages for all targets
+        run: npm run build:all
+
+      - name: Build release RPK packages when signing secrets are configured
+        id: release_build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RPK_RELEASE_CERT_B64: ${{ secrets.RPK_RELEASE_CERT_B64 }}
+          RPK_RELEASE_KEY_B64: ${{ secrets.RPK_RELEASE_KEY_B64 }}
+        run: |
+          if [ -n "${RPK_RELEASE_CERT_B64}" ] && [ -n "${RPK_RELEASE_KEY_B64}" ]; then
+            mkdir -p sign/release
+            printf '%s' "${RPK_RELEASE_CERT_B64}" | tr -d '\r\n' | base64 --decode > sign/release/certificate.pem
+            printf '%s' "${RPK_RELEASE_KEY_B64}" | tr -d '\r\n' | base64 --decode > sign/release/private.pem
+            chmod 600 sign/release/private.pem
+            npm run release:all
+            echo "built=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "built=false" >> "${GITHUB_OUTPUT}"
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+                echo "Release ${GITHUB_REF_NAME} already published manually; skipping CI release build."
+              else
+                echo "::warning::RPK_RELEASE_CERT_B64 / RPK_RELEASE_KEY_B64 not set; skipping release RPK build."
+              fi
+            else
+              echo "RPK_RELEASE_CERT_B64 / RPK_RELEASE_KEY_B64 not set; skipping release RPK build."
+            fi
+          fi
+
+      - name: Upload RPK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vietnav-rpk-packages
+          path: dist/*.rpk
+          if-no-files-found: error
+
+      - name: Create draft GitHub release
+        if: startsWith(github.ref, 'refs/tags/v') && steps.release_build.outputs.built == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            echo "Release ${GITHUB_REF_NAME} already exists; skipping."
+            exit 0
+          fi
+          rm -f dist/*.debug.rpk
+          ls -lh dist/VietNav-Band10-*.rpk dist/VietNav-WatchS4-Beta-*.rpk
+          RELEASE_FLAGS=(--draft --title "${GITHUB_REF_NAME}" --notes "")
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            RELEASE_FLAGS+=(--prerelease)
+          fi
+          gh release create "${GITHUB_REF_NAME}" "${RELEASE_FLAGS[@]}" dist/VietNav-Band10-*.rpk dist/VietNav-WatchS4-Beta-*.rpk
